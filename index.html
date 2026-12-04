@@ -749,6 +749,7 @@ const R={rec:null,chunks:[],kind:null,stream:null,cam:null,t0:0,tick:null,m:'',p
 let mem=[],qpCur=null,memWarn=false;
 let STAMP=LS0('magokoro-stamp',true);
 let STAMPV=LS0('magokoro-stampv',false);
+let SLICE=LS0('magokoro-slice',false);
 function LS0(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 const tagOf=m=>m?`【${m}】`:'';
 const qpOf=el=>el.closest('.qp');
@@ -796,7 +797,7 @@ const micTestOne=async cfg=>{const r={n:cfg.n,c:cfg.c};let st;
  const tr=st.getAudioTracks()[0];r.label=tr?tr.label:'';try{const s=tr.getSettings();r.set=`${s.sampleRate||'?'}Hz ${s.channelCount||'?'}ch EC:${s.echoCancellation} NS:${s.noiseSuppression} AGC:${s.autoGainControl}`}catch(e){}
  let live=0,ac=null,iv=null;try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();await ac.resume();const src=ac.createMediaStreamSource(st),an=ac.createAnalyser();an.fftSize=2048;src.connect(an);const arr=new Float32Array(an.fftSize);iv=setInterval(()=>{an.getFloatTimeDomainData(arr);for(let i=0;i<arr.length;i++){const a=Math.abs(arr[i]);if(a>live)live=a}},100);r.acsr=ac.sampleRate}catch(e){}
  const mime=pick('a');let rec;try{rec=mkRec(st,mime)}catch(e){r.err='recorder';st.getTracks().forEach(t=>t.stop());clearInterval(iv);return r}
- const ch=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};const done=new Promise(res=>{rec.onstop=res});
+ const ch=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};const done=new Promise(res=>{rec.onstop=()=>waitData(ch,2000).then(res)});
  const t0=Date.now();rec.start();await new Promise(z=>setTimeout(z,3000));try{rec.stop()}catch(e){}await withTimeout(done,3000);r.real=(Date.now()-t0)/1000;
  clearInterval(iv);try{ac&&ac.close()}catch(e){}st.getTracks().forEach(t=>t.stop());
  const blob=new Blob(ch,{type:((rec.mimeType||mime||'audio/webm').split(';')[0])});r.size=blob.size;r.live=live;r.mime=rec.mimeType||mime;
@@ -830,7 +831,9 @@ const mkRec=(st,mime)=>{try{return new MediaRecorder(st,mime?{mimeType:mime}:und
 /* 録り終わったら中身を確かめる（長さと、音が入っているか） */
 const checkMedia=async blob=>{try{if(blob.size>40e6)return null;const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OC)return null;const oc=new OC(1,1,44100);const ab=await blob.arrayBuffer();const buf=await withTimeout(new Promise((res,rej)=>{const r=oc.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej)}),8000);if(!buf)return null;const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i+=37){const v=Math.abs(d[i]);if(v>pk)pk=v}return{dur:buf.duration,peak:pk,buf}}catch(e){return null}};
 const cleanup=()=>{cancelAnimationFrame(R.raf);clearInterval(R.tick);geoStop();wakeOff();[R.stream,R.cam].forEach(s=>{try{s&&s.getTracks().forEach(t=>t.stop())}catch(e){}});const pv=$('pv');pv.srcObject=null;pv.hidden=true;pv.removeAttribute('style');if(R.cv){R.cv.remove();R.cv=null}};
-const stopRec=reason=>{if(!R.rec)return;R.reason=reason||'';try{if(R.rec.state!=='inactive'){if(R.rec.state==='recording'){try{R.rec.requestData()}catch(e){}}R.rec.stop()}}catch(e){}};
+const stopRec=reason=>{if(!R.rec)return;R.reason=reason||'';try{if(R.rec.state!=='inactive')R.rec.stop()}catch(e){}};
+/* iPhoneでは、止まった合図のあとにデータが届くことがあるので、少し待つ */
+const waitData=(arr,ms)=>new Promise(res=>{if(arr.length)return res();const t=Date.now();const iv=setInterval(()=>{if(arr.length||Date.now()-t>ms){clearInterval(iv);res()}},50)});
 const startRec=async(k,panel)=>{
  if(R.rec){stopRec('user');return}
  if(R.starting)return;
@@ -856,13 +859,15 @@ const startRec=async(k,panel)=>{
  try{rec=mkRec(R.stream,mime,k)}catch(e){R.starting=false;cleanup();setBtns();qmsg('録音を始められませんでした。ページを開き直してもう一度試してください。',panel);return}
  R.rec=rec;R.t0=Date.now();
  cam.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(R.rec)stopRec('ended')}));
- rec.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
+ const chunks=R.chunks=[];let nEv=0;
+ rec.ondataavailable=e=>{nEv++;if(e.data&&e.data.size)chunks.push(e.data)};
  rec.onerror=()=>{if(R.rec)stopRec('error')};
  rec.onstop=async()=>{
   const type=(rec.mimeType||mime||(k==='a'?'audio/mp4':'video/mp4')).split(';')[0];
   const dur=Math.round((Date.now()-R.t0)/1000),geo=R.geo||R.geo0,reason=R.reason,stamped=!!R.cv;
-  const blob=new Blob(R.chunks,{type});R.rec=null;cleanup();setBtns();
-  if(!blob.size){addLog(`${tagOf(m)}${KN[k]}に失敗（データが空）`);qmsg('うまく録れませんでした（データが空）。もう一度押して試してください。',panel);return}
+  await waitData(chunks,2000);
+  const blob=new Blob(chunks,{type});R.rec=null;cleanup();setBtns();
+  if(!blob.size){addLog(`${tagOf(m)}${KN[k]}に失敗（データが空・${type}・受信${nEv}回）`);if(!SLICE){SLICE=true;try{localStorage.setItem('magokoro-slice','true')}catch(e){}qmsg('うまく録れませんでした（データが空）。この機種に合わせて録り方を切り替えたので、もう一度押して試してください。',panel)}else qmsg('うまく録れませんでした（データが空）。「記録」タブの「マイクの自動調整」を試してください。',panel);return}
   const t0=R.t0;qmsg('保存しています…',panel);
   const ck=await checkMedia(blob);let note='';
   if(ck){note=`長さ ${mmss(Math.round(ck.dur))}・`+(ck.peak<0.003?'音がほとんど入っていません。マイクの穴をふさいでいないか、Bluetoothのイヤホンなどにつながっていないか確かめてください。':'音が入っています。');if(ck.dur>dur*1.5||ck.dur<dur*0.6)note+=`録った時間 ${mmss(dur)} より短くなっています。「記録」タブの「マイクの自動調整」を試してください。`}
@@ -872,7 +877,7 @@ const startRec=async(k,panel)=>{
   const why=reason==='hidden'?'画面が切り替わったので、そこまでを保存しました。':reason==='ended'?'マイク・カメラが止められたので（電話や他のアプリなど）、そこまでを保存しました。':reason==='error'?'途中でエラーが起きたので、そこまでを保存しました。':'';
   qmsg(why+(ok?'保存しました。':'この環境では端末に保存できないため、画面を閉じると消えます。「記録」タブから早めに保存してください。')+note,panel)};
  /* iPhone（mp4）は区切らずに録る方が安定。Chromeなど（webm）は1秒ごとに区切って、途中で止まっても残るようにする */
- try{if(/mp4/.test(rec.mimeType||mime))rec.start();else rec.start(1000)}catch(e){R.rec=null;R.starting=false;cleanup();setBtns();qmsg('録音を始められませんでした。',panel);return}
+ try{if(/mp4/.test(rec.mimeType||mime)&&!SLICE)rec.start();else rec.start(1000)}catch(e){R.rec=null;R.starting=false;cleanup();setBtns();qmsg('録音を始められませんでした。',panel);return}
  R.starting=false;setBtns();
  qmsg((k==='a'?'録音しています。':'録画しています。')+('wakeLock' in navigator?'録音中は画面が消えないようにしています。':'画面を消したり、別のアプリに切り替えたりしないでください。'),panel);
  addLog(`${tagOf(m)}${KN[k]}を開始`,{officers:!m||m==='職質'});
