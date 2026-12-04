@@ -254,7 +254,8 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
     <div class="qbs"><button class="qb" type="button" data-q="a"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>録音</span></button><button class="qb" type="button" data-q="p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="var(--card)"/></svg><span>写真</span></button><button class="qb" type="button" data-q="v"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/></svg><span>録画</span></button><button class="qb" type="button" data-q="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 00-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="var(--card)"/></svg><span>位置</span></button></div>
     <div class="qpv"><video id="pv" playsinline muted hidden></video></div>
     <p class="qmsg msg" role="status"></p>
-    <label class="agree" style="margin:10px 4px 0"><input type="checkbox" id="stampOn"><span>写真と動画に、日時と位置（GPS）を入れる</span></label>
+    <label class="agree" style="margin:10px 4px 0"><input type="checkbox" id="stampOn"><span>写真に、日時と位置（GPS）を入れる</span></label>
+    <label class="agree" style="margin:8px 4px 0"><input type="checkbox" id="stampVOn"><span>動画にも日時と位置を入れる（機種によっては動画の音声が入らなくなります。オフでも日時と位置は記録に残ります）</span></label>
   </div>
   <ul id="recs"></ul>
   <p class="note">録音・録画中は、画面が自動で消えないようにしています。別のアプリに切り替えたり、電話がかかってきたりすると、そこまでの分を自動で保存して止まります。写真は、日時と位置を入れたものと、元の写真の両方を残します。録画は距離をとり、胸の高さで。初回はマイクやカメラの許可を求められます。</p>
@@ -708,6 +709,7 @@ const WEBKIT=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTo
 const R={rec:null,chunks:[],kind:null,stream:null,cam:null,t0:0,tick:null,m:'',panel:null,raf:0,watch:null,geo:null,geo0:null,wake:null,reason:'',starting:false,cv:null};
 let mem=[],qpCur=null,memWarn=false;
 let STAMP=LS0('magokoro-stamp',true);
+let STAMPV=LS0('magokoro-stampv',false);
 function LS0(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 const tagOf=m=>m?`【${m}】`:'';
 const qpOf=el=>el.closest('.qp');
@@ -744,53 +746,15 @@ const drawStamp=(c,W,H,lines)=>{const fs=Math.round(Math.max(14,Math.min(W,H)*0.
 const loadImg=async f=>{try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){}return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{res(im)};im.onerror=rej;im.src=u})};
 const stampPhoto=async(f,m,t,g)=>{const im=await loadImg(f);let W=im.width||im.naturalWidth,H=im.height||im.naturalHeight;const sc=Math.min(1,2560/Math.max(W,H));W=Math.round(W*sc);H=Math.round(H*sc);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);drawStamp(x,W,H,stampLines(m,t,g));return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/jpeg',.9))};
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
-const AUDIO_C={echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1};
-const getMedia=async k=>{const v={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};try{return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:AUDIO_C}:{audio:true,video:v})}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}};
-const mkRec=(st,mime,k)=>{const o={};if(mime)o.mimeType=mime;if(k==='a')o.audioBitsPerSecond=96000;else{o.videoBitsPerSecond=2500000;o.audioBitsPerSecond=96000}try{return new MediaRecorder(st,o)}catch(e){}try{return new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){}return new MediaRecorder(st)};
+const getMedia=async k=>{const v={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};try{return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:v})}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}};
+const mkRec=(st,mime)=>{try{return new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){}return new MediaRecorder(st)};
+/* 録り終わったら中身を確かめる（長さと、音が入っているか） */
+const checkMedia=async blob=>{try{if(blob.size>40e6)return null;const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OC)return null;const oc=new OC(1,1,44100);const ab=await blob.arrayBuffer();const buf=await withTimeout(new Promise((res,rej)=>{const r=oc.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej)}),8000);if(!buf)return null;const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i+=37){const v=Math.abs(d[i]);if(v>pk)pk=v}return{dur:buf.duration,peak:pk}}catch(e){return null}};
 const cleanup=()=>{cancelAnimationFrame(R.raf);clearInterval(R.tick);geoStop();wakeOff();[R.stream,R.cam].forEach(s=>{try{s&&s.getTracks().forEach(t=>t.stop())}catch(e){}});const pv=$('pv');pv.srcObject=null;pv.hidden=true;pv.removeAttribute('style');if(R.cv){R.cv.remove();R.cv=null}};
 const stopRec=reason=>{if(!R.rec)return;R.reason=reason||'';try{if(R.rec.state!=='inactive'){if(R.rec.state==='recording'){try{R.rec.requestData()}catch(e){}}R.rec.stop()}}catch(e){}};
-/* 録音（WAV）：MediaRecorderを使わず、マイクの音を実際のサンプリングレートでそのまま書き出す */
-const WAV_SR=16000;
-const wavBlob=(pcm,ns,sr)=>{const h=new DataView(new ArrayBuffer(44));const w=(o,s)=>{for(let i=0;i<s.length;i++)h.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');h.setUint32(4,36+ns*2,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,sr,true);h.setUint32(28,sr*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,ns*2,true);return new Blob([h,...pcm],{type:'audio/wav'})};
-const whyOf=r=>r==='hidden'?'画面が切り替わったので、そこまでを保存しました。':r==='ended'?'マイクが止められたので（電話や他のアプリなど）、そこまでを保存しました。':r==='error'?'途中でエラーが起きたので、そこまでを保存しました。':'';
-const startWav=async panel=>{
- qpCur=panel;const m=panel?panel.dataset.m:'';
- const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC||!navigator.mediaDevices){qmsg('このブラウザでは録音が使えません。SafariかChromeの最新版で開いてください。',panel);return}
- let ctx;try{ctx=new AC();if(ctx.resume)ctx.resume()}catch(e){qmsg('録音を始められませんでした。',panel);return}
- R.starting=true;R.kind='a';setBtns();qmsg('マイクを準備しています…',panel);
- let cam;
- try{cam=await navigator.mediaDevices.getUserMedia({audio:true})}
- catch(e){R.starting=false;try{ctx.close()}catch(_){}setBtns();qmsg(e&&e.name==='NotAllowedError'?'マイクの使用が許可されていません。ブラウザの設定で、このサイトのマイクを「許可」にしてください。':'マイクを使えませんでした。ほかのアプリが使っていないか確かめてください。このプレビュー画面では使えません（GitHub Pagesで開くと使えます）。',panel);return}
- try{await ctx.resume()}catch(e){}
- const src=ctx.createMediaStreamSource(cam),proc=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
- const ratio=ctx.sampleRate/WAV_SR;let left=new Float32Array(0);const pcm=[];let ns=0;
- const fake={state:'recording',requestData(){},stop:null};
- proc.onaudioprocess=e=>{if(fake.state!=='recording')return;const inp=e.inputBuffer.getChannelData(0);const d=new Float32Array(left.length+inp.length);d.set(left);d.set(inp,left.length);const n=Math.floor(d.length/ratio);const out=new Int16Array(n);let sq=0;
-  for(let j=0;j<n;j++){const a=Math.floor(j*ratio),b=Math.max(a+1,Math.floor((j+1)*ratio));let s=0;for(let i=a;i<b;i++)s+=d[i];s/=(b-a);sq+=s*s;s=s>1?1:s<-1?-1:s;out[j]=s<0?s*0x8000:s*0x7fff}
-  left=d.slice(Math.floor(n*ratio));if(n){pcm.push(out);ns+=n;R.level=Math.sqrt(sq/n)}};
- src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
- const t0=Date.now();
- Object.assign(R,{cam,stream:cam,m,panel,chunks:[],geo:null,geo0:null,reason:'',t0,level:0});
- fake.stop=async()=>{if(fake.state==='inactive')return;fake.state='inactive';try{src.disconnect();proc.disconnect();mute.disconnect()}catch(e){}try{ctx.close()}catch(e){}
-  const dur=Math.round(ns/WAV_SR),geo=R.geo||R.geo0,reason=R.reason;R.rec=null;cleanup();setBtns();
-  if(!ns){addLog(`${tagOf(m)}録音に失敗（音が入っていない）`);qmsg('うまく録れませんでした（音が入っていません）。もう一度押して試してください。',panel);return}
-  const ok=await addRec({t:t0,kind:'a',m,type:'audio/wav',dur,geo,blob:wavBlob(pcm,ns,WAV_SR)});
-  addLog(`${tagOf(m)}録音を停止（${mmss(dur)}）`);renderRecs();
-  qmsg(whyOf(reason)+(ok?'保存しました。「記録」タブで再生・保存できます。':'この環境では端末に保存できないため、画面を閉じると消えます。「記録」タブから早めに保存してください。'),panel)};
- R.rec=fake;
- ctx.onstatechange=()=>{if(R.rec===fake&&ctx.state!=='running')stopRec('ended')};
- cam.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(R.rec===fake)stopRec('ended')}));
- geoWatch();wakeOn();
- R.starting=false;setBtns();
- qmsg('録音しています。'+('wakeLock' in navigator?'録音中は画面が消えないようにしています。':'画面を消したり、別のアプリに切り替えたりしないでください。'),panel);
- addLog(`${tagOf(m)}録音を開始`,{officers:!m||m==='職質'});
- const tk=()=>{const lv=Math.min(5,Math.round((R.level||0)*60));const t='● '+mmss(Math.round(ns/WAV_SR))+' '+'▮'.repeat(lv)+'▯'.repeat(5-lv);document.querySelectorAll('.qrt').forEach(s=>s.textContent=t)};tk();R.tick=setInterval(tk,500);
-};
 const startRec=async(k,panel)=>{
  if(R.rec){stopRec('user');return}
  if(R.starting)return;
- if(k==='a'){startWav(panel);return}
  qpCur=panel;const m=panel?panel.dataset.m:'';
  if(!navigator.mediaDevices||!window.MediaRecorder){qmsg('このブラウザでは録音・録画が使えません。SafariかChromeの最新版で開いてください。');return}
  R.starting=true;setBtns();qmsg(k==='a'?'マイクを準備しています…':'カメラを準備しています…',panel);
@@ -801,7 +765,7 @@ const startRec=async(k,panel)=>{
  const pv=$('pv');
  if(k==='v'){
   (panel?panel.querySelector('.qpv'):document.body).appendChild(pv);pv.muted=true;pv.playsInline=true;pv.srcObject=cam;pv.hidden=false;try{await pv.play()}catch(e){}
-  if(STAMP&&HTMLCanvasElement.prototype.captureStream){try{
+  if(STAMPV&&HTMLCanvasElement.prototype.captureStream){try{
    if(!pv.videoWidth)await withTimeout(new Promise(r=>pv.addEventListener('loadedmetadata',r,{once:true})),3000);
    const W=pv.videoWidth||1280,H=pv.videoHeight||720;const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.style.cssText='display:block;width:min(100%,360px);border-radius:12px;margin-top:10px;background:#000';const cx=cv.getContext('2d');
    pv.style.cssText='position:absolute;width:2px;height:2px;opacity:0;pointer-events:none';pv.parentNode.appendChild(cv);R.cv=cv;
@@ -820,16 +784,19 @@ const startRec=async(k,panel)=>{
   const dur=Math.round((Date.now()-R.t0)/1000),geo=R.geo||R.geo0,reason=R.reason,stamped=!!R.cv;
   const blob=new Blob(R.chunks,{type});R.rec=null;cleanup();setBtns();
   if(!blob.size){addLog(`${tagOf(m)}${KN[k]}に失敗（データが空）`);qmsg('うまく録れませんでした（データが空）。もう一度押して試してください。',panel);return}
-  const ok=await addRec({t:R.t0,kind:k,m,type,dur,geo,stamped,blob});
+  const t0=R.t0;qmsg('保存しています…',panel);
+  const ck=await checkMedia(blob);let note='';
+  if(ck){note=`長さ ${mmss(Math.round(ck.dur))}・`+(ck.peak<0.003?'音がほとんど入っていません。マイクの穴をふさいでいないか、Bluetoothのイヤホンなどにつながっていないか確かめてください。':'音が入っています。');if(ck.dur>dur*1.5||ck.dur<dur*0.6)note+=`（録った時間 ${mmss(dur)} と長さが合いません）`}
+  const ok=await addRec({t:t0,kind:k,m,type,dur:ck&&isFinite(ck.dur)?Math.round(ck.dur):dur,geo,stamped,blob,peak:ck?ck.peak:null});
   addLog(`${tagOf(m)}${KN[k]}を停止（${mmss(dur)}）`);renderRecs();
   const why=reason==='hidden'?'画面が切り替わったので、そこまでを保存しました。':reason==='ended'?'マイク・カメラが止められたので（電話や他のアプリなど）、そこまでを保存しました。':reason==='error'?'途中でエラーが起きたので、そこまでを保存しました。':'';
-  qmsg(why+(ok?'保存しました。「記録」タブで再生・保存できます。':'この環境では端末に保存できないため、画面を閉じると消えます。「記録」タブから早めに保存してください。'),panel)};
+  qmsg(why+(ok?'保存しました。':'この環境では端末に保存できないため、画面を閉じると消えます。「記録」タブから早めに保存してください。')+note,panel)};
  /* iPhone（mp4）は区切らずに録る方が安定。Chromeなど（webm）は1秒ごとに区切って、途中で止まっても残るようにする */
  try{if(/mp4/.test(rec.mimeType||mime))rec.start();else rec.start(1000)}catch(e){R.rec=null;R.starting=false;cleanup();setBtns();qmsg('録音を始められませんでした。',panel);return}
  R.starting=false;setBtns();
  qmsg((k==='a'?'録音しています。':'録画しています。')+('wakeLock' in navigator?'録音中は画面が消えないようにしています。':'画面を消したり、別のアプリに切り替えたりしないでください。'),panel);
  addLog(`${tagOf(m)}${KN[k]}を開始`,{officers:!m||m==='職質'});
- const tk=()=>{const t='● '+mmss(Math.round((Date.now()-R.t0)/1000));document.querySelectorAll('.qrt').forEach(s=>s.textContent=t)};tk();R.tick=setInterval(tk,1000);
+ const tk=()=>{const t='● '+(R.kind==='v'?'録画中 ':'録音中 ')+mmss(Math.round((Date.now()-R.t0)/1000));document.querySelectorAll('.qrt').forEach(s=>s.textContent=t)};tk();R.tick=setInterval(tk,1000);
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(R.rec)stopRec('hidden')}else if(R.rec)wakeOn()});
 addEventListener('pagehide',()=>{if(R.rec)stopRec('hidden')});
@@ -851,6 +818,7 @@ $('recs').addEventListener('click',async e=>{const li=e.target.closest('li[data-
  if(e.target.closest('[data-dl]')){dl(blobOf(x),fname(x));return}
  if(e.target.closest('[data-dlo]')){const o=blobOf(x,true)||x.orig;if(o)dl(o,fname(x,true));return}
  const b=e.target.closest('[data-del]');if(!b)return;const id=x.id;if(delArm!==id){delArm=id;b.textContent='本当に削除？';setTimeout(()=>{if(delArm===id){delArm=null;b.textContent='削除'}},4000);return}delArm=null;await delRec(id);renderRecs()});
+const svBox=$('stampVOn');if(svBox){svBox.checked=STAMPV;svBox.addEventListener('change',()=>{STAMPV=svBox.checked;try{localStorage.setItem('magokoro-stampv',JSON.stringify(STAMPV))}catch(e){}})}
 const stampBox=$('stampOn');if(stampBox){stampBox.checked=STAMP;stampBox.addEventListener('change',()=>{STAMP=stampBox.checked;try{localStorage.setItem('magokoro-stamp',JSON.stringify(STAMP))}catch(e){}})}
 renderRecs();
 
