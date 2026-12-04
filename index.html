@@ -42,6 +42,33 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
 .calm b{color:#fff;border-bottom:2px solid var(--shu)}
 </style>
 <style>
+.qband{padding-top:16px;padding-bottom:4px}
+.qp{background:var(--soft);border-radius:18px;padding:12px;max-width:760px}
+.qph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px 8px}
+.qph b{font-size:15px}
+.qrt{font-weight:900;color:var(--shu);font-variant-numeric:tabular-nums}
+.qbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.qb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:700;padding:6px 4px}
+.qb svg{width:26px;height:26px;fill:currentColor}
+.qb.on{background:var(--shu);border-color:var(--shu);color:#fff}
+.qb.on svg circle{fill:var(--shu)}
+.qb:disabled{opacity:.4}
+.qb.ev{background:var(--ai);border-color:var(--ai);color:#fff}
+.qb.ev2{color:var(--ai)}
+.qb.alarm{background:#b3261e;border-color:#b3261e;color:#fff}
+.qb.alarm.on{animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{background:#ff3b30}}
+.qpv video{display:block;width:min(100%,360px);border-radius:12px;margin-top:10px;background:#000}
+.qmsg{margin:8px 4px 0;font-size:14px}
+.qmsg:empty{display:none}
+.qmini{list-style:none;margin:6px 0 0;padding:0 4px;font-size:14px;color:var(--sub)}
+.qmini li{padding:3px 0;border-top:1px solid var(--line)}
+.qmini time{font-weight:700;margin-right:8px;font-variant-numeric:tabular-nums}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin:-6px 0 4px;border:1px solid rgba(255,255,255,.45);border-radius:999px;color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+.back:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+</style>
+<input type="file" id="qphoto" accept="image/*" capture="environment" hidden>
+<style>
 .modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
 .md{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 8px 20px -16px rgba(20,30,70,.4)}
 .md svg{grid-row:span 2;width:56px;height:56px}
@@ -82,10 +109,17 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
 
 <div class="view" id="v-shokushitsu" hidden>
 <header class="band"><div class="wrap">
-  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <div class="top"><a class="back" href="#home">‹ ホーム</a><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
   <h1>職質モード</h1>
   <p class="calm">まず深呼吸。<b>ゆっくり、丁寧に、手は見える位置に。</b>伝えたいカードをタップすると大きく表示されます。そのまま見せても、読み上げても大丈夫です。</p>
 </div></header>
+<section class="band qband"><div class="wrap"><div class="qp" data-m="職質">
+  <div class="qph"><b>その場で記録</b><span class="qrt" aria-live="polite"></span></div>
+  <div class="qbs"><button class="qb ev" type="button" data-ev="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>始まった</span></button><button class="qb ev2" type="button" data-ev="end"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>終わった</span></button><button class="qb" type="button" data-q="a"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>録音</span></button><button class="qb" type="button" data-q="p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="var(--card)"/></svg><span>写真</span></button><button class="qb" type="button" data-q="v"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/></svg><span>録画</span></button><button class="qb" type="button" data-q="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 00-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="var(--card)"/></svg><span>位置</span></button></div>
+  <div class="qpv"></div>
+  <p class="qmsg msg" role="status"></p>
+  <ul class="qmini"></ul>
+</div></div></section>
 
 <style>
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-top:14px}
@@ -194,7 +228,7 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
 
 <div class="view" id="v-kiroku" hidden>
 <header class="band"><div class="wrap">
-  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <div class="top"><a class="back" href="#home">‹ ホーム</a><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
   <h1>記録</h1>
   <p class="calm">録音・録画、位置、警察官の番号、できごとを<b>時刻つきで残す</b>場所です。どのモードから記録しても、ここにまとまります。</p>
 </div></header>
@@ -213,15 +247,14 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
 .note{font-size:14px;color:var(--sub);margin:12px 0 0;max-width:46em}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>録音・録画</h2>
+  <h2>録音・録画・写真</h2>
   <p class="lead">自分がやりとりしている内容を、そのまま残せます。データはこの端末の中だけに保存され、どこにも送信しません。</p>
-  <div class="recrow">
-    <button class="btn pri big" id="rA">録音を始める</button>
-    <button class="btn big" id="rV">録画を始める</button>
-    <span class="rt" id="rT" aria-live="polite"></span>
+  <div class="qp" data-m="" style="margin-top:12px">
+    <div class="qph"><b>録る</b><span class="qrt" aria-live="polite"></span></div>
+    <div class="qbs"><button class="qb" type="button" data-q="a"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>録音</span></button><button class="qb" type="button" data-q="p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="var(--card)"/></svg><span>写真</span></button><button class="qb" type="button" data-q="v"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/></svg><span>録画</span></button><button class="qb" type="button" data-q="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 00-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="var(--card)"/></svg><span>位置</span></button></div>
+    <div class="qpv"><video id="pv" playsinline muted hidden></video></div>
+    <p class="qmsg msg" role="status"></p>
   </div>
-  <video id="pv" playsinline muted hidden></video>
-  <div class="msg" id="rM" role="status"></div>
   <ul id="recs"></ul>
   <p class="note">iPhoneなどでは、画面を消したり別のアプリに切り替えたりすると録音が止まることがあります。録音中は画面をつけたままにしてください。録画は距離をとり、胸の高さで。初回はマイクやカメラの許可を求められます。</p>
 </div></section>
@@ -309,10 +342,17 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
 
 <div class="view" id="v-jiko" hidden>
 <header class="band"><div class="wrap">
-  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <div class="top"><a class="back" href="#home">‹ ホーム</a><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
   <h1>交通事故モード</h1>
   <p class="calm">まず<b>自分と周りの安全</b>。けが人がいたら、迷わず119番。上から順に、できたものにチェックを入れていきましょう。</p>
 </div></header>
+<section class="band qband"><div class="wrap"><div class="qp" data-m="事故">
+  <div class="qph"><b>その場で記録</b><span class="qrt" aria-live="polite"></span></div>
+  <div class="qbs"><button class="qb" type="button" data-q="a"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>録音</span></button><button class="qb" type="button" data-q="p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="var(--card)"/></svg><span>写真</span></button><button class="qb" type="button" data-q="v"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/></svg><span>録画</span></button><button class="qb" type="button" data-q="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 00-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="var(--card)"/></svg><span>位置</span></button></div>
+  <div class="qpv"></div>
+  <p class="qmsg msg" role="status"></p>
+  <ul class="qmini"></ul>
+</div></div></section>
 <section class="band"><div class="wrap">
   <h2>その場でやること</h2>
   <ul class="ck" id="ckJ">
@@ -382,10 +422,17 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
 
 <div class="view" id="v-chuushou" hidden>
 <header class="band"><div class="wrap">
-  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <div class="top"><a class="back" href="#home">‹ ホーム</a><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
   <h1>ネット中傷モード</h1>
   <p class="calm">消される前に、<b>まず証拠を残す</b>。言い返したくなっても、書き込みで応戦するのはやめましょう。</p>
 </div></header>
+<section class="band qband"><div class="wrap"><div class="qp" data-m="中傷">
+  <div class="qph"><b>その場で記録</b><span class="qrt" aria-live="polite"></span></div>
+  <div class="qbs"><button class="qb" type="button" data-q="a"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>録音</span></button><button class="qb" type="button" data-q="p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="var(--card)"/></svg><span>写真</span></button><button class="qb" type="button" data-q="v"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/></svg><span>録画</span></button><button class="qb" type="button" data-q="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 00-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="var(--card)"/></svg><span>位置</span></button></div>
+  <div class="qpv"></div>
+  <p class="qmsg msg" role="status"></p>
+  <ul class="qmini"></ul>
+</div></div></section>
 <section class="band"><div class="wrap">
   <h2>やることの順番</h2>
   <ol class="steps">
@@ -421,15 +468,43 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
 
 <div class="view" id="v-tsukimatoi" hidden>
 <header class="band"><div class="wrap">
-  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <div class="top"><a class="back" href="#home">‹ ホーム</a><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
   <h1>つきまといモード</h1>
   <p class="calm">自分の安全がいちばん大事です。<b>危ないと感じたら、迷わず110番。</b>人の多い場所や、お店・交番に入りましょう。</p>
 </div></header>
-<section class="band"><div class="wrap two">
+<section class="band qband"><div class="wrap"><div class="qp" data-m="つきまとい">
+  <div class="qph"><b>その場で記録</b><span class="qrt" aria-live="polite"></span></div>
+  <div class="qbs"><button class="qb alarm" type="button" id="siren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 00-6 6v5l-2 3h16l-2-3V9a6 6 0 00-6-6zM10 19a2 2 0 004 0z"/></svg><span>防犯ブザー</span></button><button class="qb ev" type="button" data-tev="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>始まった</span></button><button class="qb ev2" type="button" data-tev="end"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>終わった</span></button><button class="qb" type="button" data-q="a"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>録音</span></button><button class="qb" type="button" data-q="p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="var(--card)"/></svg><span>写真</span></button><button class="qb" type="button" data-q="v"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/></svg><span>録画</span></button><button class="qb" type="button" data-q="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 00-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="var(--card)"/></svg><span>位置</span></button></div>
+  <div class="qpv"></div>
+  <p class="qmsg msg" role="status"></p>
+  <ul class="qmini"></ul>
+</div></div></section>
+<section class="band" style="padding-top:20px"><div class="wrap">
+  <h2>伝えるカード</h2>
+  <p class="lead">タップすると大きく表示されます。相手に見せる、読み上げる、お店の人や駅員さんに見せる、に使えます。</p>
+  <div class="grid" id="tgrid"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>いま身を守るためにやること</h2>
+  <ul class="ck" id="ckT">
+    <li><label><input type="checkbox" data-ck="t1"><span><b>人の多い、明るい場所へ移る</b><small>暗い道や人の少ない道に入らないようにします。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="t2"><span><b>お店・駅・交番に入る</b><small>多くのコンビニは、助けを求める人を受け入れる「セーフティステーション」の活動をしています。店員さんに「後をつけられています」と伝えましょう。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="t3"><span><b>まっすぐ家に帰らない</b><small>家を知られないようにします。相手がいなくなったのを確かめてから、遠回りして帰ります。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="t4"><span><b>家族や友人に電話する</b><small>今いる場所を伝え、電話をつないだまま歩くのも効果があります。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="t5"><span><b>車でつけられたら</b><small>ドアをロックし、家ではなく交番や警察署へ向かいます。相手の車のナンバーを記録します。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="t6"><span><b>危ないと感じたら110番</b><small>「後をつけられて怖い」だけでも110番してかまいません。防犯ブザーで周りに知らせるのも手です。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="t7"><span><b>落ち着いたら、持ち物を確かめる</b><small>バッグや車に見覚えのない小さな機器（GPS発信機など）が付いていないか。スマホの位置情報の共有設定も確かめます。</small></span></label></li>
+  </ul>
+  <div class="row" style="margin-top:10px"><button class="btn" type="button" data-ckreset="ckT">チェックを外す</button></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
   <div class="box">
     <h3>相手が分からない・知らない人</h3>
     <ul>
-      <li><b>ストーカー規制法</b>：恋愛感情や、それが満たされなかった恨みからのつきまといや待ち伏せが対象です。</li>
+      <li><b>ストーカー規制法</b>：恋愛感情や、それが満たされなかった恨みからのつきまとい、待ち伏せ、見張り、押しかけなどが対象です。警察が相手に「警告」をしたり、公安委員会が「禁止命令」を出したりでき、命令に違反すると罰則があります。</li>
+      <li><b>GPSによる見張り</b>：本人の承諾なくGPS機器を取り付ける、位置情報を取得するといった行為も、ストーカー規制法の規制の対象になっています。</li>
       <li><b>迷惑防止条例</b>：多くの都道府県で、悪意によるつきまといや見張りを禁止しています。</li>
       <li>日時・場所・相手の特徴・車のナンバーの記録が、警察に動いてもらう一番の材料になります。</li>
     </ul>
@@ -454,6 +529,13 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
     <div class="full row"><button class="btn pri" type="submit">記録する</button><span class="msg" id="tm"></span></div>
   </form>
 </div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>警察に相談するための、経過のまとめ</h2>
+  <p class="lead">「つきまとい」として記録したものを、日付ごとに一枚にまとめます。警察や弁護士に相談するとき、そのまま見せたり送ったりできます。</p>
+  <div class="row" style="margin-top:12px"><button class="btn pri" type="button" id="tsum">まとめを作る</button><button class="btn" type="button" id="tsumcp">コピー</button><span class="msg" id="tsm"></span></div>
+  <textarea id="tsumout" readonly style="width:100%;max-width:760px;min-height:200px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)" placeholder="ここにまとめが表示されます"></textarea>
+</div></section>
+
 <section class="band" style="padding-top:0"><div class="wrap">
   <h2>相談先</h2>
   <ul class="tel">
@@ -484,7 +566,7 @@ details.set summary{font-weight:700;cursor:pointer;min-height:32px}
 </style>
 <div class="view" id="v-ai" hidden>
 <header class="band"><div class="wrap">
-  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <div class="top"><a class="back" href="#home">‹ ホーム</a><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
   <h1>AIに聞く</h1>
   <p class="calm">このアプリに答えがないときの<b>緊急の手段</b>です。GoogleのAI（Gemini）が、最新の情報を検索しながら答えます。AIは間違えることがあるので、根拠は必ず確かめてください。</p>
 </div></header>
@@ -583,8 +665,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('grid').innerHTML=cards.map((c,i)=>`<button class="cd${c.imp?' imp':''}" data-i="${i}"><span class="k">${c.k}</span><span class="p">${c.p}</span></button>`).join('');
 let cur=null,last=null;
-const open=i=>{cur=cards[i];$('say').textContent=cur.p;$('why').textContent=cur.w;$('ov').classList.add('on');$('close').focus()};
+const openC=c=>{cur=c;$('say').textContent=cur.p;$('why').textContent=cur.w;$('ov').classList.add('on');$('close').focus()};
 const shut=()=>{$('ov').classList.remove('on');try{speechSynthesis.cancel()}catch(e){}if(last)last.focus()};
+const open=i=>openC(cards[i]);
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b)return;last=b;open(+b.dataset.i)});
 $('close').addEventListener('click',shut);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on'))shut()});
@@ -599,7 +682,7 @@ const gtx=g=>`位置：${g.lat}, ${g.lng}（誤差 約${g.acc}m）`;
 const murl=g=>`https://www.google.com/maps?q=${g.lat},${g.lng}`;
 const otx=o=>[o.badge&&'番号 '+o.badge,o.unit,o.rank,o.name,o.feat&&'（'+o.feat+'）'].filter(Boolean).join(' ');
 const line=x=>[x.place&&'場所：'+x.place,x.geo&&gtx(x.geo),x.officer&&'警察官：'+x.officer,...(x.officers||[]).map((o,i)=>`警察官${i+1}：`+otx(o)),x.text].filter(Boolean).join('\n');
-const render=()=>{$('entries').innerHTML=log.length?log.slice().reverse().map(x=>`<li><time>${esc(fmt(x.t))}</time>${esc(line(x))||'（時刻のみ）'}${x.geo?`<br><a href="${esc(murl(x.geo))}" target="_blank" rel="noopener">地図で見る</a>`:''}</li>`).join(''):'<li style="color:var(--sub)">まだ記録はありません。何も書かずにボタンを押すだけでも、時刻が残せます。</li>'};
+const render=()=>{$('entries').innerHTML=log.length?log.slice().reverse().map(x=>`<li><time>${esc(fmt(x.t))}</time>${esc(line(x))||'（時刻のみ）'}${x.geo?`<br><a href="${esc(murl(x.geo))}" target="_blank" rel="noopener">地図で見る</a>`:''}</li>`).join(''):'<li style="color:var(--sub)">まだ記録はありません。何も書かずにボタンを押すだけでも、時刻が残せます。</li>';renderMini()};
 render();
 const getGeo=()=>new Promise(res=>{try{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>res({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}),()=>res(null),{enableHighAccuracy:true,timeout:10000,maximumAge:30000})}catch(e){res(null)}});
 let pg=null;
@@ -618,42 +701,52 @@ $('copy').addEventListener('click',async()=>{const s=log.map(x=>fmt(x.t)+'\n'+li
 let armed=false;
 $('clear').addEventListener('click',()=>{if(!armed){armed=true;$('clear').textContent='本当に消す？もう一度押す';setTimeout(()=>{armed=false;$('clear').textContent='記録を消す'},4000);return}armed=false;$('clear').textContent='記録を消す';log=[];save();render();$('msg').textContent='記録を消しました。'});
 
-/* 録音・録画 */
-const R={rec:null,chunks:[],kind:null,stream:null,t0:0,tick:null,btn:null};
-let mem=[];
+/* 録音・録画・写真（各モード共通） */
+const R={rec:null,chunks:[],kind:null,stream:null,t0:0,tick:null,m:'',panel:null};
+let mem=[],qpCur=null;
+const tagOf=m=>m?`【${m}】`:'';
+const qpOf=el=>el.closest('.qp');
+const qmsg=(t,p)=>{const el=(p||qpCur||document.querySelector('#v-kiroku .qp')).querySelector('.qmsg');if(el)el.textContent=t};
 const pick=k=>{const c=k==='a'?['audio/webm;codecs=opus','audio/mp4','audio/webm']:['video/mp4','video/webm;codecs=vp9,opus','video/webm'];try{for(const m of c)if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return ''};
 const dbp=new Promise(res=>{try{const q=indexedDB.open('magokoro',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
 const tx=async(mode,fn)=>{const db=await dbp;if(!db)return null;return new Promise(res=>{try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),r=fn(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}catch(e){res(null)}})};
 const allRecs=async()=>{const r=await tx('readonly',st=>st.getAll());return r||mem};
-const addRec=async x=>{const r=await tx('readwrite',st=>st.add(x));if(r==null){x.id=Date.now();mem.push(x);$('rM').textContent='この環境では端末に保存できないため、画面を閉じると消えます。早めに保存してください。'}};
-const delRec=async id=>{const r=await tx('readwrite',st=>st.delete(id));mem=mem.filter(x=>x.id!==id)};
+let memWarn=false;
+const addRec=async x=>{const r=await tx('readwrite',st=>st.add(x));if(r==null){x.id=Date.now();mem.push(x);memWarn=true}};
+const delRec=async id=>{await tx('readwrite',st=>st.delete(id));mem=mem.filter(x=>x.id!==id)};
 const z2=n=>String(n).padStart(2,'0');
 const mmss=s=>`${z2(Math.floor(s/60))}:${z2(s%60)}`;
-const fname=x=>{const d=new Date(x.t);const ext=/mp4/.test(x.type)?(x.kind==='a'?'m4a':'mp4'):'webm';return `magokoro_${d.getFullYear()}${z2(d.getMonth()+1)}${z2(d.getDate())}_${z2(d.getHours())}${z2(d.getMinutes())}${z2(d.getSeconds())}.${ext}`};
+const KN={a:'録音',v:'録画',p:'写真'};
+const fname=x=>{const d=new Date(x.t);let ext=/mp4/.test(x.type)?(x.kind==='a'?'m4a':'mp4'):'webm';if(x.kind==='p')ext=/png/.test(x.type)?'png':/heic/.test(x.type)?'heic':/webp/.test(x.type)?'webp':'jpg';return `magokoro_${d.getFullYear()}${z2(d.getMonth()+1)}${z2(d.getDate())}_${z2(d.getHours())}${z2(d.getMinutes())}${z2(d.getSeconds())}.${ext}`};
 let urls=[];
 const renderRecs=async()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[];const list=(await allRecs()).slice().sort((a,b)=>b.t-a.t);
- $('recs').innerHTML=list.length?list.map(x=>{const u=URL.createObjectURL(x.blob);urls.push(u);return `<li><time style="font-weight:700;font-size:13px;color:var(--sub)">${esc(fmt(x.t))}　${x.kind==='a'?'録音':'録画'}　${esc(mmss(x.dur))}</time>${x.kind==='a'?`<audio controls src="${u}"></audio>`:`<video controls playsinline src="${u}"></video>`}<div class="row"><a class="btn" href="${u}" download="${esc(fname(x))}">端末に保存</a><button class="btn" data-del="${x.id}">削除</button></div></li>`}).join(''):'<li style="color:var(--sub)">まだ録音・録画はありません。</li>'};
-const setBtns=()=>{const on=!!R.rec;$('rA').textContent=on&&R.kind==='a'?'録音を止める':'録音を始める';$('rV').textContent=on&&R.kind==='v'?'録画を止める':'録画を始める';$('rA').classList.toggle('on',on&&R.kind==='a');$('rV').classList.toggle('on',on&&R.kind==='v');$('rA').disabled=on&&R.kind!=='a';$('rV').disabled=on&&R.kind!=='v'};
+ $('recs').innerHTML=list.length?list.map(x=>{const u=URL.createObjectURL(x.blob);urls.push(u);const media=x.kind==='a'?`<audio controls src="${u}"></audio>`:x.kind==='p'?`<img src="${u}" alt="写真" style="display:block;max-width:100%;max-height:280px;border-radius:8px;margin:6px 0">`:`<video controls playsinline src="${u}"></video>`;return `<li><time style="font-weight:700;font-size:13px;color:var(--sub)">${esc(fmt(x.t))}　${x.m?esc(x.m)+'・':''}${KN[x.kind]||''}${x.kind!=='p'?'　'+esc(mmss(x.dur)):''}</time>${media}<div class="row"><a class="btn" href="${u}" download="${esc(fname(x))}">端末に保存</a><button class="btn" data-del="${x.id}">削除</button></div></li>`}).join(''):'<li style="color:var(--sub)">まだ録音・録画・写真はありません。</li>'};
+function renderMini(){document.querySelectorAll('.qp').forEach(p=>{const m=p.dataset.m,ul=p.querySelector('.qmini');if(!ul)return;const tg=m?`【${m}】`:'';const xs=log.filter(x=>m?(x.text||'').startsWith(tg):true).slice(-4).reverse();ul.innerHTML=xs.map(x=>`<li><time>${esc(fmt(x.t).slice(5))}</time>${esc((x.text||'').replace(tg,'').split('\n')[0])}${x.geo?' ・位置あり':''}</li>`).join('')})}
+const setBtns=()=>{const on=!!R.rec;document.querySelectorAll('[data-q=a],[data-q=v]').forEach(b=>{const k=b.dataset.q,me=on&&R.kind===k;b.classList.toggle('on',me);b.disabled=on&&!me;b.querySelector('span').textContent=me?'止める':KN[k]});if(!on)document.querySelectorAll('.qrt').forEach(s=>s.textContent='')};
 const stopRec=()=>{if(R.rec&&R.rec.state!=='inactive')R.rec.stop()};
-const startRec=async k=>{
+const startRec=async(k,panel)=>{
  if(R.rec){stopRec();return}
- if(!navigator.mediaDevices||!window.MediaRecorder){$('rM').textContent='このブラウザでは録音・録画が使えません。';return}
+ qpCur=panel;const m=panel?panel.dataset.m:'';
+ if(!navigator.mediaDevices||!window.MediaRecorder){qmsg('このブラウザでは録音・録画が使えません。');return}
  let st;
  try{st=await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}
- catch(e){$('rM').textContent='マイクやカメラを使えませんでした。許可を確認してください。このプレビュー画面では使えないことがあります（GitHub Pagesなどで開くと使えます）。';return}
+ catch(e){qmsg('マイクやカメラを使えませんでした。許可を確かめてください。このプレビュー画面では使えません（GitHub Pagesで開くと使えます）。');return}
  const mime=pick(k);let rec;
- try{rec=new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){st.getTracks().forEach(t=>t.stop());$('rM').textContent='録音を開始できませんでした。';return}
- Object.assign(R,{rec,chunks:[],kind:k,stream:st,t0:Date.now()});
- if(k==='v'){$('pv').srcObject=st;$('pv').hidden=false;try{await $('pv').play()}catch(e){}}
+ try{rec=new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){st.getTracks().forEach(t=>t.stop());qmsg('録音を開始できませんでした。');return}
+ Object.assign(R,{rec,chunks:[],kind:k,stream:st,t0:Date.now(),m,panel});
+ const pv=$('pv');
+ if(k==='v'){(panel?panel.querySelector('.qpv'):document.body).appendChild(pv);pv.srcObject=st;pv.hidden=false;try{await pv.play()}catch(e){}}
  rec.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
- rec.onstop=async()=>{clearInterval(R.tick);const type=rec.mimeType||mime||(k==='a'?'audio/webm':'video/webm');const x={t:R.t0,kind:k,type,dur:Math.round((Date.now()-R.t0)/1000),blob:new Blob(R.chunks,{type})};R.stream.getTracks().forEach(t=>t.stop());$('pv').srcObject=null;$('pv').hidden=true;R.rec=null;$('rT').textContent='';setBtns();await addRec(x);log.push({t:Date.now(),place:'',officer:'',text:`${k==='a'?'録音':'録画'}を停止（${mmss(x.dur)}）`});save();render();renderRecs();if(!$('rM').textContent.includes('消えます'))$('rM').textContent='保存しました。'};
- rec.start(1000);setBtns();$('rM').textContent=k==='a'?'録音しています。':'録画しています。';
- const se={t:R.t0,place:'',officers:po.slice(),text:`${k==='a'?'録音':'録画'}を開始`};log.push(se);save();render();
- getGeo().then(g=>{if(g){se.geo=g;save();render()}});
- const tk=()=>{$('rT').textContent='● '+mmss(Math.round((Date.now()-R.t0)/1000))};tk();R.tick=setInterval(tk,1000);
+ rec.onstop=async()=>{clearInterval(R.tick);const type=rec.mimeType||mime||(k==='a'?'audio/webm':'video/webm');const x={t:R.t0,kind:k,m,type,dur:Math.round((Date.now()-R.t0)/1000),blob:new Blob(R.chunks,{type})};R.stream.getTracks().forEach(t=>t.stop());pv.srcObject=null;pv.hidden=true;R.rec=null;setBtns();await addRec(x);addLog(`${tagOf(m)}${KN[k]}を停止（${mmss(x.dur)}）`);renderRecs();qmsg(memWarn?'この環境では端末に保存できないため、画面を閉じると消えます。「記録」タブから早めに保存してください。':'保存しました。「記録」タブで再生・保存できます。',panel)};
+ rec.start(1000);setBtns();qmsg(k==='a'?'録音しています。':'録画しています。',panel);
+ addLog(`${tagOf(m)}${KN[k]}を開始`,{officers:!m||m==='職質'});
+ const tk=()=>{const t='● '+mmss(Math.round((Date.now()-R.t0)/1000));document.querySelectorAll('.qrt').forEach(s=>s.textContent=t)};tk();R.tick=setInterval(tk,1000);
 };
-$('rA').addEventListener('click',()=>startRec('a'));
-$('rV').addEventListener('click',()=>startRec('v'));
+$('qphoto').addEventListener('change',async()=>{const f=$('qphoto').files&&$('qphoto').files[0];$('qphoto').value;if(!f)return;const p=qpCur,m=p?p.dataset.m:'';await addRec({t:Date.now(),kind:'p',m,type:f.type||'image/jpeg',dur:0,blob:f});$('qphoto').value='';addLog(`${tagOf(m)}写真を撮影`,{officers:!m||m==='職質'});renderRecs();qmsg(memWarn?'この環境では保存できないため、画面を閉じると消えます。':'写真を保存しました。「記録」タブで見られます。',p)});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-q]');if(!b)return;const p=qpOf(b),k=b.dataset.q;qpCur=p;
+ if(k==='a'||k==='v'){startRec(k,p);return}
+ if(k==='p'){$('qphoto').click();return}
+ if(k==='g'){qmsg('位置を取得しています…',p);const g=await getGeo();const m=p?p.dataset.m:'';const en=addLog(`${tagOf(m)}現在地を記録`);if(g){en.geo=g;save();render();qmsg(gtx(g),p)}else qmsg('位置を取得できませんでした。位置情報の許可を確かめてください（このプレビュー画面では使えません）。時刻だけ記録しました。',p)}});
 let delArm=null;
 $('recs').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=+b.dataset.del;if(delArm!==id){delArm=id;b.textContent='本当に削除？';setTimeout(()=>{if(delArm===id){delArm=null;b.textContent='削除'}},4000);return}delArm=null;await delRec(id);renderRecs()});
 renderRecs();
@@ -798,6 +891,35 @@ const ask=async(text,show)=>{
 $('af').addEventListener('submit',e=>{e.preventDefault();const reg=$('areg').value.trim();const q=$('aq').value.trim();ask((reg?`（地域：${reg}）\n`:'')+q,(reg?`［${reg}］`:'')+q)});
 $('alaw').addEventListener('click',()=>ask(LAWQ(),'このアプリの根拠になっている法令・判例に、最新の改正や新しい判例がないかチェックして'));
 $('anew').addEventListener('click',()=>{hist=[];chatRender(false);$('amsg').textContent='';$('aq').focus()});
+
+/* つきまとい：カード・ブザー・開始終了・まとめ */
+const tcards=[
+ {k:'まず言う',imp:1,p:'ついてこないでください。',w:'はっきり言葉で伝えたことは、あとで警察に相談するときの大事な記録になります。言ったら距離をとり、自分から近づかないでください。'},
+ {k:'警告',imp:1,p:'これ以上ついてくるなら、警察を呼びます。',w:'言ったら、本当に110番してかまいません。相手を挑発したり、追いかけたりはしないでください。'},
+ {k:'たずねる',p:'あなたは誰ですか？ 何の用ですか？',w:'相手が警察官なら、職務の執行にあたって警察官であることを示す必要があるときは、警察手帳を示すことになっています（警察手帳規則5条）。答えと時刻を記録しましょう。'},
+ {k:'警察官なら',p:'警察の方ですか？ これは職務質問ですか？ 私は立ち去ってもいいですか？',w:'任意の職務質問なら、立ち去ることはできます（警察官職務執行法2条3項）。尾行そのものをやめさせる法的な手段はほとんどありませんが、囲んで立ち去れなくするなどは違法になりえます。くわしくは職質モードへ。'},
+ {k:'助けを求める',imp:1,p:'助けてください。後をつけられています。',w:'お店の人、駅員さん、まわりの人に見せてください。お店の奥や駅の事務室に入れてもらい、110番してもらいましょう。'},
+ {k:'通報',p:'110番してください。',w:'自分で電話できないときに、まわりの人に見せます。'}
+];
+$('tgrid').innerHTML=tcards.map((c,i)=>`<button class="cd${c.imp?' imp':''}" data-i="${i}"><span class="k">${c.k}</span><span class="p">${c.p}</span></button>`).join('');
+$('tgrid').addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b)return;last=b;openC(tcards[+b.dataset.i])});
+document.querySelectorAll('#ckT [data-ck]').forEach(c=>{c.checked=!!CK[c.dataset.ck];c.addEventListener('change',()=>{CK[c.dataset.ck]=c.checked;LS.set('magokoro-check',CK)})});
+const TEVL={start:'つきまといが始まった',end:'つきまといが終わった'};
+document.querySelectorAll('[data-tev]').forEach(b=>b.addEventListener('click',()=>{addLog('【つきまとい】'+TEVL[b.dataset.tev]);qmsg('記録しました（時刻と位置）。',qpOf(b))}));
+let SA=null;
+const sirenStop=()=>{if(!SA)return;try{SA.o.stop();SA.ctx.close()}catch(e){}clearInterval(SA.iv);SA=null;$('siren').classList.remove('on');$('siren').querySelector('span').textContent='防犯ブザー'};
+$('siren').addEventListener('click',()=>{if(SA){sirenStop();return}try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=1200;g.gain.value=.8;o.connect(g);g.connect(ctx.destination);o.start();let up=true;const iv=setInterval(()=>{o.frequency.setTargetAtTime(up?2400:1200,ctx.currentTime,.08);up=!up},300);SA={ctx,o,iv};$('siren').classList.add('on');$('siren').querySelector('span').textContent='ブザーを止める';addLog('【つきまとい】防犯ブザーを鳴らした')}catch(e){qmsg('この環境では音を鳴らせません。',qpOf($('siren')))}});
+addEventListener('hashchange',()=>{if(location.hash!=='#tsukimatoi')sirenStop()});
+const dkey=t=>{const d=new Date(t);return `${d.getFullYear()}/${z2(d.getMonth()+1)}/${z2(d.getDate())}`};
+const hm=t=>{const d=new Date(t);return `${z2(d.getHours())}:${z2(d.getMinutes())}`};
+$('tsum').addEventListener('click',()=>{const xs=log.filter(x=>(x.text||'').startsWith('【つきまとい】')).sort((a,b)=>a.t-b.t);if(!xs.length){$('tsumout').value='';flash('tsm','「つきまとい」の記録がまだありません。');return}
+ const days={};xs.forEach(x=>{(days[dkey(x.t)]=days[dkey(x.t)]||[]).push(x)});const ks=Object.keys(days);
+ const out=[`つきまといの記録まとめ（作成：${fmt(Date.now())}）`,`期間：${ks[0]} 〜 ${ks[ks.length-1]}`,`記録の件数：${xs.length}件（${ks.length}日）`,''];
+ ks.forEach(k=>{out.push('■ '+k);days[k].forEach(x=>{const body=[x.place&&'場所：'+x.place,(x.text||'').replace('【つきまとい】','').trim(),x.geo&&gtx(x.geo)].filter(Boolean).join(' ／ ').replace(/\n/g,' ／ ');out.push(`・${hm(x.t)}　${body}`)});out.push('')});
+ out.push('※ 録音・録画・写真は「真心」アプリの「記録」タブに保存しています。');
+ $('tsumout').value=out.join('\n');flash('tsm','まとめを作りました。')});
+$('tsumcp').addEventListener('click',async()=>{if(!$('tsumout').value){flash('tsm','先に「まとめを作る」を押してください。');return}try{await navigator.clipboard.writeText($('tsumout').value);flash('tsm','コピーしました。')}catch(e){$('tsumout').select();flash('tsm','コピーできませんでした。選択した文字を長押しでコピーしてください。')}});
+renderMini();
 
 go();
 }
