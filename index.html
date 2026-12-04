@@ -258,6 +258,14 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
     <label class="agree" style="margin:8px 4px 0"><input type="checkbox" id="stampVOn"><span>動画にも日時と位置を入れる（機種によっては動画の音声が入らなくなります。オフでも日時と位置は記録に残ります）</span></label>
   </div>
   <ul id="recs"></ul>
+  <details class="set" id="mict" style="margin-top:14px">
+    <summary>うまく録音できないとき：マイクの自動調整</summary>
+    <p style="margin:10px 0 6px">いくつかの設定で3秒ずつ試し録りして、この機種で音が入り、長さも正しい設定を自動で選びます。<b>テスト中（約30秒）は、数を数えるなど声を出し続けてください。</b></p>
+    <p class="note" style="margin:0 0 10px">いまの設定：<b id="mtCur">標準</b></p>
+    <div class="row"><button class="btn pri" type="button" id="mtStart">テストを始める</button><button class="btn" type="button" id="mtCopy">結果をコピー</button><button class="btn" type="button" id="mtReset">標準に戻す</button></div>
+    <p class="msg" id="mtMsg" role="status"></p>
+    <pre id="mtOut" style="white-space:pre-wrap;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 0;min-height:3em"></pre>
+  </details>
   <p class="note">録音・録画中は、画面が自動で消えないようにしています。別のアプリに切り替えたり、電話がかかってきたりすると、そこまでの分を自動で保存して止まります。写真は、日時と位置を入れたものと、元の写真の両方を残します。録画は距離をとり、胸の高さで。初回はマイクやカメラの許可を求められます。</p>
 </div></section>
 
@@ -746,10 +754,44 @@ const drawStamp=(c,W,H,lines)=>{const fs=Math.round(Math.max(14,Math.min(W,H)*0.
 const loadImg=async f=>{try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){}return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{res(im)};im.onerror=rej;im.src=u})};
 const stampPhoto=async(f,m,t,g)=>{const im=await loadImg(f);let W=im.width||im.naturalWidth,H=im.height||im.naturalHeight;const sc=Math.min(1,2560/Math.max(W,H));W=Math.round(W*sc);H=Math.round(H*sc);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);drawStamp(x,W,H,stampLines(m,t,g));return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/jpeg',.9))};
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
-const getMedia=async k=>{const v={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};try{return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:v})}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}};
+/* マイクの自動調整（機種ごとのクセに合わせて、音が入り長さも正しい設定を選ぶ） */
+let APREF=LS0('magokoro-apref',null);
+const AUD=()=>APREF&&APREF.c!=null?APREF.c:true;
+const wavBlob=(pcm,ns,sr)=>{const h=new DataView(new ArrayBuffer(44));const w=(o,s)=>{for(let i=0;i<s.length;i++)h.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');h.setUint32(4,36+ns*2,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,sr,true);h.setUint32(28,sr*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,ns*2,true);return new Blob([h,...pcm],{type:'audio/wav'})};
+/* 音は入っているのに短すぎる録音を、実際に録った時間の長さに直す */
+const fixSpeed=(buf,realDur)=>{const d=buf.getChannelData(0);const sr=Math.max(3000,Math.min(96000,Math.round(d.length/realDur)));const pcm=new Int16Array(d.length);for(let i=0;i<d.length;i++){let s=d[i];s=s>1?1:s<-1?-1:s;pcm[i]=s<0?s*0x8000:s*0x7fff}return wavBlob([pcm],d.length,sr)};
+const micTestOne=async cfg=>{const r={n:cfg.n,c:cfg.c};let st;
+ try{st=await navigator.mediaDevices.getUserMedia({audio:cfg.c})}catch(e){r.err=(e&&e.name)||'error';return r}
+ const tr=st.getAudioTracks()[0];r.label=tr?tr.label:'';try{const s=tr.getSettings();r.set=`${s.sampleRate||'?'}Hz ${s.channelCount||'?'}ch EC:${s.echoCancellation} NS:${s.noiseSuppression} AGC:${s.autoGainControl}`}catch(e){}
+ let live=0,ac=null,iv=null;try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();await ac.resume();const src=ac.createMediaStreamSource(st),an=ac.createAnalyser();an.fftSize=2048;src.connect(an);const arr=new Float32Array(an.fftSize);iv=setInterval(()=>{an.getFloatTimeDomainData(arr);for(let i=0;i<arr.length;i++){const a=Math.abs(arr[i]);if(a>live)live=a}},100);r.acsr=ac.sampleRate}catch(e){}
+ const mime=pick('a');let rec;try{rec=mkRec(st,mime)}catch(e){r.err='recorder';st.getTracks().forEach(t=>t.stop());clearInterval(iv);return r}
+ const ch=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};const done=new Promise(res=>{rec.onstop=res});
+ const t0=Date.now();rec.start();await new Promise(z=>setTimeout(z,3000));try{rec.stop()}catch(e){}await withTimeout(done,3000);r.real=(Date.now()-t0)/1000;
+ clearInterval(iv);try{ac&&ac.close()}catch(e){}st.getTracks().forEach(t=>t.stop());
+ const blob=new Blob(ch,{type:((rec.mimeType||mime||'audio/webm').split(';')[0])});r.size=blob.size;r.live=live;r.mime=rec.mimeType||mime;
+ const ck=await checkMedia(blob);r.dur=ck?ck.dur:null;r.peak=ck?ck.peak:0;
+ r.ok=!!ck&&ck.peak>=0.01&&Math.abs(ck.dur-r.real)<1;r.sound=!!ck&&ck.peak>=0.01;return r};
+const micFmt=r=>`${r.ok?'◎':r.sound?'△':'×'} ${r.n}：`+(r.err?`使えない（${r.err}）`:`長さ ${r.dur!=null?r.dur.toFixed(1):'?'}秒／実際 ${r.real.toFixed(1)}秒・録れた音量 ${(r.peak||0).toFixed(3)}・入ってくる音量 ${(r.live||0).toFixed(3)}・${r.set||''}・${r.mime||''}・${r.size}B`);
+let micBusy=false;
+const micTest=async()=>{if(micBusy)return;if(R.rec){flash('mtMsg','録音・録画を止めてから試してください。');return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){$('mtOut').textContent='このブラウザでは録音が使えません。';return}
+ micBusy=true;$('mtStart').disabled=true;const out=[];const show=t=>{out.push(t);$('mtOut').textContent=out.join('\n')};
+ show(`端末：${navigator.userAgent}`);show(`日時：${fmt(Date.now())}`);
+ const cfgs=[{n:'標準',c:true},{n:'エコー除去オフ',c:{echoCancellation:false}},{n:'音声処理すべてオフ',c:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}},{n:'雑音除去オフ',c:{noiseSuppression:false}},{n:'自動音量のみオン',c:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}}];
+ const res=[];
+ for(let i=0;i<cfgs.length;i++){$('mtMsg').textContent=`テスト中（${i+1}）…声を出し続けてください（数を数えるなど）`;const r=await micTestOne(cfgs[i]);res.push(r);show(micFmt(r))}
+ let devs=[];try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications')}catch(e){}
+ show(`マイクの数：${devs.length}`);
+ for(let i=0;i<Math.min(3,devs.length);i++){const d=devs[i];$('mtMsg').textContent=`テスト中（マイク${i+1}）…声を出し続けてください`;const r=await micTestOne({n:'マイク'+(i+1)+'：'+(d.label||'名前なし'),c:{deviceId:{exact:d.deviceId},echoCancellation:false,noiseSuppression:false}});res.push(r);show(micFmt(r))}
+ const good=res.find(r=>r.ok),snd=res.find(r=>r.sound);
+ if(good){APREF={n:good.n,c:good.c};show(`→ 「${good.n}」で録音するように設定しました。`);$('mtMsg').textContent='調整が終わりました。もう一度録音して試してください。'}
+ else if(snd){APREF={n:snd.n,c:snd.c,fix:true};show(`→ 音は入るが長さが合いません。「${snd.n}」で録音し、再生速度を自動で直すように設定しました。`);$('mtMsg').textContent='調整が終わりました。録音は自動で速度を直して保存します。'}
+ else{show('→ どの設定でも音が入りませんでした。ほかのアプリがマイクを使っていないか、Androidの設定でChromeのマイクが許可されているか、マイクの穴をふさいでいないか確かめてください。');$('mtMsg').textContent='音が入りませんでした。下の結果を確かめてください。'}
+ LS.set('magokoro-apref',APREF);$('mtCur').textContent=APREF?APREF.n:'標準';micBusy=false;$('mtStart').disabled=false};
+const getMedia=async k=>{const v={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};try{return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:AUD()}:{audio:AUD(),video:v})}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}};
 const mkRec=(st,mime)=>{try{return new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){}return new MediaRecorder(st)};
 /* 録り終わったら中身を確かめる（長さと、音が入っているか） */
-const checkMedia=async blob=>{try{if(blob.size>40e6)return null;const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OC)return null;const oc=new OC(1,1,44100);const ab=await blob.arrayBuffer();const buf=await withTimeout(new Promise((res,rej)=>{const r=oc.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej)}),8000);if(!buf)return null;const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i+=37){const v=Math.abs(d[i]);if(v>pk)pk=v}return{dur:buf.duration,peak:pk}}catch(e){return null}};
+const checkMedia=async blob=>{try{if(blob.size>40e6)return null;const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OC)return null;const oc=new OC(1,1,44100);const ab=await blob.arrayBuffer();const buf=await withTimeout(new Promise((res,rej)=>{const r=oc.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej)}),8000);if(!buf)return null;const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i+=37){const v=Math.abs(d[i]);if(v>pk)pk=v}return{dur:buf.duration,peak:pk,buf}}catch(e){return null}};
 const cleanup=()=>{cancelAnimationFrame(R.raf);clearInterval(R.tick);geoStop();wakeOff();[R.stream,R.cam].forEach(s=>{try{s&&s.getTracks().forEach(t=>t.stop())}catch(e){}});const pv=$('pv');pv.srcObject=null;pv.hidden=true;pv.removeAttribute('style');if(R.cv){R.cv.remove();R.cv=null}};
 const stopRec=reason=>{if(!R.rec)return;R.reason=reason||'';try{if(R.rec.state!=='inactive'){if(R.rec.state==='recording'){try{R.rec.requestData()}catch(e){}}R.rec.stop()}}catch(e){}};
 const startRec=async(k,panel)=>{
@@ -787,7 +829,9 @@ const startRec=async(k,panel)=>{
   const t0=R.t0;qmsg('保存しています…',panel);
   const ck=await checkMedia(blob);let note='';
   if(ck){note=`長さ ${mmss(Math.round(ck.dur))}・`+(ck.peak<0.003?'音がほとんど入っていません。マイクの穴をふさいでいないか、Bluetoothのイヤホンなどにつながっていないか確かめてください。':'音が入っています。');if(ck.dur>dur*1.5||ck.dur<dur*0.6)note+=`（録った時間 ${mmss(dur)} と長さが合いません）`}
-  const ok=await addRec({t:t0,kind:k,m,type,dur:ck&&isFinite(ck.dur)?Math.round(ck.dur):dur,geo,stamped,blob,peak:ck?ck.peak:null});
+  let sb=blob,stype=type,sdur=ck&&isFinite(ck.dur)?Math.round(ck.dur):dur;
+  if(k==='a'&&ck&&ck.buf&&ck.peak>=0.003&&dur>=2&&ck.dur<dur*0.7){try{sb=fixSpeed(ck.buf,dur);stype='audio/wav';sdur=dur;note=`長さ ${mmss(dur)}・音が入っています（この機種のクセで短くなっていたので、再生速度を自動で直しました）。`}catch(e){}}
+  const ok=await addRec({t:t0,kind:k,m,type:stype,dur:sdur,geo,stamped,blob:sb,peak:ck?ck.peak:null});
   addLog(`${tagOf(m)}${KN[k]}を停止（${mmss(dur)}）`);renderRecs();
   const why=reason==='hidden'?'画面が切り替わったので、そこまでを保存しました。':reason==='ended'?'マイク・カメラが止められたので（電話や他のアプリなど）、そこまでを保存しました。':reason==='error'?'途中でエラーが起きたので、そこまでを保存しました。':'';
   qmsg(why+(ok?'保存しました。':'この環境では端末に保存できないため、画面を閉じると消えます。「記録」タブから早めに保存してください。')+note,panel)};
@@ -818,6 +862,10 @@ $('recs').addEventListener('click',async e=>{const li=e.target.closest('li[data-
  if(e.target.closest('[data-dl]')){dl(blobOf(x),fname(x));return}
  if(e.target.closest('[data-dlo]')){const o=blobOf(x,true)||x.orig;if(o)dl(o,fname(x,true));return}
  const b=e.target.closest('[data-del]');if(!b)return;const id=x.id;if(delArm!==id){delArm=id;b.textContent='本当に削除？';setTimeout(()=>{if(delArm===id){delArm=null;b.textContent='削除'}},4000);return}delArm=null;await delRec(id);renderRecs()});
+$('mtCur').textContent=APREF?APREF.n:'標準';
+$('mtStart').addEventListener('click',micTest);
+$('mtReset').addEventListener('click',()=>{APREF=null;LS.set('magokoro-apref',null);$('mtCur').textContent='標準';flash('mtMsg','標準の設定に戻しました。')});
+$('mtCopy').addEventListener('click',async()=>{const t=$('mtOut').textContent;if(!t){flash('mtMsg','先にテストをしてください。');return}try{await navigator.clipboard.writeText(t);flash('mtMsg','コピーしました。')}catch(e){flash('mtMsg','コピーできませんでした。結果を長押しして選んでください。')}});
 const svBox=$('stampVOn');if(svBox){svBox.checked=STAMPV;svBox.addEventListener('change',()=>{STAMPV=svBox.checked;try{localStorage.setItem('magokoro-stampv',JSON.stringify(STAMPV))}catch(e){}})}
 const stampBox=$('stampOn');if(stampBox){stampBox.checked=STAMP;stampBox.addEventListener('change',()=>{STAMP=stampBox.checked;try{localStorage.setItem('magokoro-stamp',JSON.stringify(STAMP))}catch(e){}})}
 renderRecs();
