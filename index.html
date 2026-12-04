@@ -723,7 +723,7 @@ const delRec=async id=>{await tx('readwrite',st=>st.delete(id));mem=mem.filter(x
 const z2=n=>String(n).padStart(2,'0');
 const mmss=s=>s>=3600?`${Math.floor(s/3600)}:${z2(Math.floor(s/60)%60)}:${z2(s%60)}`:`${z2(Math.floor(s/60))}:${z2(s%60)}`;
 const KN={a:'録音',v:'録画',p:'写真'};
-const extOf=(k,type)=>k==='p'?(/png/.test(type)?'png':/heic/.test(type)?'heic':/webp/.test(type)?'webp':'jpg'):/mp4/.test(type)?(k==='a'?'m4a':'mp4'):'webm';
+const extOf=(k,type)=>/wav/.test(type||'')?'wav':k==='p'?(/png/.test(type)?'png':/heic/.test(type)?'heic':/webp/.test(type)?'webp':'jpg'):/mp4/.test(type)?(k==='a'?'m4a':'mp4'):'webm';
 const fname=(x,orig)=>{const d=new Date(x.t);return `magokoro_${d.getFullYear()}${z2(d.getMonth()+1)}${z2(d.getDate())}_${z2(d.getHours())}${z2(d.getMinutes())}${z2(d.getSeconds())}${orig?'_original':''}.${extOf(x.kind,orig?x.origType:x.type)}`};
 /* 一覧：重い動画や音声は「再生」を押したときだけ読み込む */
 let REC=[],purls=[];
@@ -745,13 +745,52 @@ const loadImg=async f=>{try{return await createImageBitmap(f,{imageOrientation:'
 const stampPhoto=async(f,m,t,g)=>{const im=await loadImg(f);let W=im.width||im.naturalWidth,H=im.height||im.naturalHeight;const sc=Math.min(1,2560/Math.max(W,H));W=Math.round(W*sc);H=Math.round(H*sc);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);drawStamp(x,W,H,stampLines(m,t,g));return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/jpeg',.9))};
 const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 const AUDIO_C={echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1};
-const getMedia=async k=>{const v={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};try{return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:AUDIO_C}:{audio:AUDIO_C,video:v})}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}};
+const getMedia=async k=>{const v={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};try{return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:AUDIO_C}:{audio:true,video:v})}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}};
 const mkRec=(st,mime,k)=>{const o={};if(mime)o.mimeType=mime;if(k==='a')o.audioBitsPerSecond=96000;else{o.videoBitsPerSecond=2500000;o.audioBitsPerSecond=96000}try{return new MediaRecorder(st,o)}catch(e){}try{return new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){}return new MediaRecorder(st)};
 const cleanup=()=>{cancelAnimationFrame(R.raf);clearInterval(R.tick);geoStop();wakeOff();[R.stream,R.cam].forEach(s=>{try{s&&s.getTracks().forEach(t=>t.stop())}catch(e){}});const pv=$('pv');pv.srcObject=null;pv.hidden=true;pv.removeAttribute('style');if(R.cv){R.cv.remove();R.cv=null}};
 const stopRec=reason=>{if(!R.rec)return;R.reason=reason||'';try{if(R.rec.state!=='inactive'){if(R.rec.state==='recording'){try{R.rec.requestData()}catch(e){}}R.rec.stop()}}catch(e){}};
+/* 録音（WAV）：MediaRecorderを使わず、マイクの音を実際のサンプリングレートでそのまま書き出す */
+const WAV_SR=16000;
+const wavBlob=(pcm,ns,sr)=>{const h=new DataView(new ArrayBuffer(44));const w=(o,s)=>{for(let i=0;i<s.length;i++)h.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');h.setUint32(4,36+ns*2,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,sr,true);h.setUint32(28,sr*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,ns*2,true);return new Blob([h,...pcm],{type:'audio/wav'})};
+const whyOf=r=>r==='hidden'?'画面が切り替わったので、そこまでを保存しました。':r==='ended'?'マイクが止められたので（電話や他のアプリなど）、そこまでを保存しました。':r==='error'?'途中でエラーが起きたので、そこまでを保存しました。':'';
+const startWav=async panel=>{
+ qpCur=panel;const m=panel?panel.dataset.m:'';
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC||!navigator.mediaDevices){qmsg('このブラウザでは録音が使えません。SafariかChromeの最新版で開いてください。',panel);return}
+ let ctx;try{ctx=new AC();if(ctx.resume)ctx.resume()}catch(e){qmsg('録音を始められませんでした。',panel);return}
+ R.starting=true;R.kind='a';setBtns();qmsg('マイクを準備しています…',panel);
+ let cam;
+ try{cam=await navigator.mediaDevices.getUserMedia({audio:true})}
+ catch(e){R.starting=false;try{ctx.close()}catch(_){}setBtns();qmsg(e&&e.name==='NotAllowedError'?'マイクの使用が許可されていません。ブラウザの設定で、このサイトのマイクを「許可」にしてください。':'マイクを使えませんでした。ほかのアプリが使っていないか確かめてください。このプレビュー画面では使えません（GitHub Pagesで開くと使えます）。',panel);return}
+ try{await ctx.resume()}catch(e){}
+ const src=ctx.createMediaStreamSource(cam),proc=ctx.createScriptProcessor(4096,1,1),mute=ctx.createGain();mute.gain.value=0;
+ const ratio=ctx.sampleRate/WAV_SR;let left=new Float32Array(0);const pcm=[];let ns=0;
+ const fake={state:'recording',requestData(){},stop:null};
+ proc.onaudioprocess=e=>{if(fake.state!=='recording')return;const inp=e.inputBuffer.getChannelData(0);const d=new Float32Array(left.length+inp.length);d.set(left);d.set(inp,left.length);const n=Math.floor(d.length/ratio);const out=new Int16Array(n);let sq=0;
+  for(let j=0;j<n;j++){const a=Math.floor(j*ratio),b=Math.max(a+1,Math.floor((j+1)*ratio));let s=0;for(let i=a;i<b;i++)s+=d[i];s/=(b-a);sq+=s*s;s=s>1?1:s<-1?-1:s;out[j]=s<0?s*0x8000:s*0x7fff}
+  left=d.slice(Math.floor(n*ratio));if(n){pcm.push(out);ns+=n;R.level=Math.sqrt(sq/n)}};
+ src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+ const t0=Date.now();
+ Object.assign(R,{cam,stream:cam,m,panel,chunks:[],geo:null,geo0:null,reason:'',t0,level:0});
+ fake.stop=async()=>{if(fake.state==='inactive')return;fake.state='inactive';try{src.disconnect();proc.disconnect();mute.disconnect()}catch(e){}try{ctx.close()}catch(e){}
+  const dur=Math.round(ns/WAV_SR),geo=R.geo||R.geo0,reason=R.reason;R.rec=null;cleanup();setBtns();
+  if(!ns){addLog(`${tagOf(m)}録音に失敗（音が入っていない）`);qmsg('うまく録れませんでした（音が入っていません）。もう一度押して試してください。',panel);return}
+  const ok=await addRec({t:t0,kind:'a',m,type:'audio/wav',dur,geo,blob:wavBlob(pcm,ns,WAV_SR)});
+  addLog(`${tagOf(m)}録音を停止（${mmss(dur)}）`);renderRecs();
+  qmsg(whyOf(reason)+(ok?'保存しました。「記録」タブで再生・保存できます。':'この環境では端末に保存できないため、画面を閉じると消えます。「記録」タブから早めに保存してください。'),panel)};
+ R.rec=fake;
+ ctx.onstatechange=()=>{if(R.rec===fake&&ctx.state!=='running')stopRec('ended')};
+ cam.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(R.rec===fake)stopRec('ended')}));
+ geoWatch();wakeOn();
+ R.starting=false;setBtns();
+ qmsg('録音しています。'+('wakeLock' in navigator?'録音中は画面が消えないようにしています。':'画面を消したり、別のアプリに切り替えたりしないでください。'),panel);
+ addLog(`${tagOf(m)}録音を開始`,{officers:!m||m==='職質'});
+ const tk=()=>{const lv=Math.min(5,Math.round((R.level||0)*60));const t='● '+mmss(Math.round(ns/WAV_SR))+' '+'▮'.repeat(lv)+'▯'.repeat(5-lv);document.querySelectorAll('.qrt').forEach(s=>s.textContent=t)};tk();R.tick=setInterval(tk,500);
+};
 const startRec=async(k,panel)=>{
  if(R.rec){stopRec('user');return}
  if(R.starting)return;
+ if(k==='a'){startWav(panel);return}
  qpCur=panel;const m=panel?panel.dataset.m:'';
  if(!navigator.mediaDevices||!window.MediaRecorder){qmsg('このブラウザでは録音・録画が使えません。SafariかChromeの最新版で開いてください。');return}
  R.starting=true;setBtns();qmsg(k==='a'?'マイクを準備しています…':'カメラを準備しています…',panel);
