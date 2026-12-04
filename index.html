@@ -254,9 +254,10 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
     <div class="qbs"><button class="qb" type="button" data-q="a"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>録音</span></button><button class="qb" type="button" data-q="p"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="var(--card)"/></svg><span>写真</span></button><button class="qb" type="button" data-q="v"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/></svg><span>録画</span></button><button class="qb" type="button" data-q="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 00-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="var(--card)"/></svg><span>位置</span></button></div>
     <div class="qpv"><video id="pv" playsinline muted hidden></video></div>
     <p class="qmsg msg" role="status"></p>
+    <label class="agree" style="margin:10px 4px 0"><input type="checkbox" id="stampOn"><span>写真と動画に、日時と位置（GPS）を入れる</span></label>
   </div>
   <ul id="recs"></ul>
-  <p class="note">iPhoneなどでは、画面を消したり別のアプリに切り替えたりすると録音が止まることがあります。録音中は画面をつけたままにしてください。録画は距離をとり、胸の高さで。初回はマイクやカメラの許可を求められます。</p>
+  <p class="note">録音・録画中は、画面が自動で消えないようにしています。別のアプリに切り替えたり、電話がかかってきたりすると、そこまでの分を自動で保存して止まります。写真は、日時と位置を入れたものと、元の写真の両方を残します。録画は距離をとり、胸の高さで。初回はマイクやカメラの許可を求められます。</p>
 </div></section>
 
 <style>
@@ -701,54 +702,117 @@ $('copy').addEventListener('click',async()=>{const s=log.map(x=>fmt(x.t)+'\n'+li
 let armed=false;
 $('clear').addEventListener('click',()=>{if(!armed){armed=true;$('clear').textContent='本当に消す？もう一度押す';setTimeout(()=>{armed=false;$('clear').textContent='記録を消す'},4000);return}armed=false;$('clear').textContent='記録を消す';log=[];save();render();$('msg').textContent='記録を消しました。'});
 
-/* 録音・録画・写真（各モード共通） */
-const R={rec:null,chunks:[],kind:null,stream:null,t0:0,tick:null,m:'',panel:null};
-let mem=[],qpCur=null;
+/* 録音・録画・写真（各モード共通）v2：安定化＋日時・GPSの焼き込み */
+const UA=navigator.userAgent;
+const WEBKIT=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||(/Safari/.test(UA)&&!/Chrome|Chromium|Android|Edg|Firefox/.test(UA));
+const R={rec:null,chunks:[],kind:null,stream:null,cam:null,t0:0,tick:null,m:'',panel:null,raf:0,watch:null,geo:null,geo0:null,wake:null,reason:'',starting:false,cv:null};
+let mem=[],qpCur=null,memWarn=false;
+let STAMP=LS0('magokoro-stamp',true);
+function LS0(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 const tagOf=m=>m?`【${m}】`:'';
 const qpOf=el=>el.closest('.qp');
 const qmsg=(t,p)=>{const el=(p||qpCur||document.querySelector('#v-kiroku .qp')).querySelector('.qmsg');if(el)el.textContent=t};
-const pick=k=>{const c=k==='a'?['audio/webm;codecs=opus','audio/mp4','audio/webm']:['video/mp4','video/webm;codecs=vp9,opus','video/webm'];try{for(const m of c)if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return ''};
-const dbp=new Promise(res=>{try{const q=indexedDB.open('magokoro',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
-const tx=async(mode,fn)=>{const db=await dbp;if(!db)return null;return new Promise(res=>{try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),r=fn(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}catch(e){res(null)}})};
-const allRecs=async()=>{const r=await tx('readonly',st=>st.getAll());return r||mem};
-let memWarn=false;
-const addRec=async x=>{const r=await tx('readwrite',st=>st.add(x));if(r==null){x.id=Date.now();mem.push(x);memWarn=true}};
+const pick=k=>{const mp4=k==='a'?['audio/mp4','audio/mp4;codecs=mp4a.40.2']:['video/mp4','video/mp4;codecs=avc1'];const webm=k==='a'?['audio/webm;codecs=opus','audio/webm']:['video/webm;codecs=vp8,opus','video/webm'];const c=WEBKIT?mp4.concat(webm):webm.concat(mp4);try{for(const m of c)if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return ''};
+/* 保存（iPhoneでも安定するよう、Blobではなくバイト列で保存） */
+const dbp=new Promise(res=>{try{const q=indexedDB.open('magokoro',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);q.onblocked=()=>res(null)}catch(e){res(null)}});
+const tx=async(mode,fn)=>{const db=await dbp;if(!db)return null;return new Promise(res=>{try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),r=fn(st);t.oncomplete=()=>res(r&&r.result!==undefined?r.result:true);t.onerror=()=>res(null);t.onabort=()=>res(null)}catch(e){res(null)}})};
+const allRecs=async()=>{const r=await tx('readonly',st=>st.getAll());return Array.isArray(r)?r.concat(mem):mem};
+const blobOf=(x,orig)=>orig?(x.origBuf?new Blob([x.origBuf],{type:x.origType||'image/jpeg'}):null):(x.blob||new Blob([x.buf],{type:x.type}));
+const addRec=async x=>{const y=Object.assign({},x);try{y.buf=await x.blob.arrayBuffer();delete y.blob;if(x.orig){y.origBuf=await x.orig.arrayBuffer();y.origType=x.orig.type;delete y.orig}}catch(e){}const r=await tx('readwrite',st=>st.add(y));if(r==null){x.id=Date.now()+Math.random();mem.push(x);memWarn=true;return false}return true};
 const delRec=async id=>{await tx('readwrite',st=>st.delete(id));mem=mem.filter(x=>x.id!==id)};
 const z2=n=>String(n).padStart(2,'0');
-const mmss=s=>`${z2(Math.floor(s/60))}:${z2(s%60)}`;
+const mmss=s=>s>=3600?`${Math.floor(s/3600)}:${z2(Math.floor(s/60)%60)}:${z2(s%60)}`:`${z2(Math.floor(s/60))}:${z2(s%60)}`;
 const KN={a:'録音',v:'録画',p:'写真'};
-const fname=x=>{const d=new Date(x.t);let ext=/mp4/.test(x.type)?(x.kind==='a'?'m4a':'mp4'):'webm';if(x.kind==='p')ext=/png/.test(x.type)?'png':/heic/.test(x.type)?'heic':/webp/.test(x.type)?'webp':'jpg';return `magokoro_${d.getFullYear()}${z2(d.getMonth()+1)}${z2(d.getDate())}_${z2(d.getHours())}${z2(d.getMinutes())}${z2(d.getSeconds())}.${ext}`};
-let urls=[];
-const renderRecs=async()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[];const list=(await allRecs()).slice().sort((a,b)=>b.t-a.t);
- $('recs').innerHTML=list.length?list.map(x=>{const u=URL.createObjectURL(x.blob);urls.push(u);const media=x.kind==='a'?`<audio controls src="${u}"></audio>`:x.kind==='p'?`<img src="${u}" alt="写真" style="display:block;max-width:100%;max-height:280px;border-radius:8px;margin:6px 0">`:`<video controls playsinline src="${u}"></video>`;return `<li><time style="font-weight:700;font-size:13px;color:var(--sub)">${esc(fmt(x.t))}　${x.m?esc(x.m)+'・':''}${KN[x.kind]||''}${x.kind!=='p'?'　'+esc(mmss(x.dur)):''}</time>${media}<div class="row"><a class="btn" href="${u}" download="${esc(fname(x))}">端末に保存</a><button class="btn" data-del="${x.id}">削除</button></div></li>`}).join(''):'<li style="color:var(--sub)">まだ録音・録画・写真はありません。</li>'};
+const extOf=(k,type)=>k==='p'?(/png/.test(type)?'png':/heic/.test(type)?'heic':/webp/.test(type)?'webp':'jpg'):/mp4/.test(type)?(k==='a'?'m4a':'mp4'):'webm';
+const fname=(x,orig)=>{const d=new Date(x.t);return `magokoro_${d.getFullYear()}${z2(d.getMonth()+1)}${z2(d.getDate())}_${z2(d.getHours())}${z2(d.getMinutes())}${z2(d.getSeconds())}${orig?'_original':''}.${extOf(x.kind,orig?x.origType:x.type)}`};
+/* 一覧：重い動画や音声は「再生」を押したときだけ読み込む */
+let REC=[],purls=[];
+const renderRecs=async()=>{purls.forEach(u=>URL.revokeObjectURL(u));purls=[];REC=(await allRecs()).slice().sort((a,b)=>b.t-a.t);
+ $('recs').innerHTML=REC.length?REC.map((x,i)=>{let th='';if(x.kind==='p'){const u=URL.createObjectURL(blobOf(x));purls.push(u);th=`<img src="${u}" alt="写真" style="display:block;max-width:100%;max-height:260px;border-radius:8px;margin:6px 0">`}
+  return `<li data-i="${i}"><time style="font-weight:700;font-size:13px;color:var(--sub)">${esc(fmt(x.t))}　${x.m?esc(x.m)+'・':''}${KN[x.kind]||''}${x.kind!=='p'?'　'+esc(mmss(x.dur||0)):''}</time>${x.geo?`<div style="font-size:13px;color:var(--sub)">${esc(gtx(x.geo))} <a href="${esc(murl(x.geo))}" target="_blank" rel="noopener">地図</a></div>`:''}${th}<div class="mslot"></div><div class="row">${x.kind!=='p'?'<button class="btn" data-play>再生</button>':''}<button class="btn" data-dl>端末に保存</button>${x.origBuf||x.orig?'<button class="btn" data-dlo>元の写真を保存</button>':''}<button class="btn" data-del="${esc(String(x.id))}">削除</button></div></li>`}).join(''):'<li style="color:var(--sub)">まだ録音・録画・写真はありません。</li>'};
+const dl=(blob,name)=>{const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
 function renderMini(){document.querySelectorAll('.qp').forEach(p=>{const m=p.dataset.m,ul=p.querySelector('.qmini');if(!ul)return;const tg=m?`【${m}】`:'';const xs=log.filter(x=>m?(x.text||'').startsWith(tg):true).slice(-4).reverse();ul.innerHTML=xs.map(x=>`<li><time>${esc(fmt(x.t).slice(5))}</time>${esc((x.text||'').replace(tg,'').split('\n')[0])}${x.geo?' ・位置あり':''}</li>`).join('')})}
-const setBtns=()=>{const on=!!R.rec;document.querySelectorAll('[data-q=a],[data-q=v]').forEach(b=>{const k=b.dataset.q,me=on&&R.kind===k;b.classList.toggle('on',me);b.disabled=on&&!me;b.querySelector('span').textContent=me?'止める':KN[k]});if(!on)document.querySelectorAll('.qrt').forEach(s=>s.textContent='')};
-const stopRec=()=>{if(R.rec&&R.rec.state!=='inactive')R.rec.stop()};
+const setBtns=()=>{const on=!!R.rec;document.querySelectorAll('[data-q=a],[data-q=v]').forEach(b=>{const k=b.dataset.q,me=on&&R.kind===k;b.classList.toggle('on',me);b.disabled=(on&&!me)||(R.starting&&!me);b.querySelector('span').textContent=me?'止める':KN[k]});if(!on)document.querySelectorAll('.qrt').forEach(s=>s.textContent='')};
+/* 画面を消さない（録音が止まる一番の原因を防ぐ） */
+const wakeOn=async()=>{try{if('wakeLock' in navigator&&!R.wake){R.wake=await navigator.wakeLock.request('screen');R.wake.addEventListener('release',()=>{R.wake=null})}}catch(e){}};
+const wakeOff=()=>{try{if(R.wake)R.wake.release()}catch(e){}R.wake=null};
+const geoWatch=()=>{try{if(!navigator.geolocation)return;R.watch=navigator.geolocation.watchPosition(p=>{R.geo={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)};if(!R.geo0)R.geo0=R.geo},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}catch(e){}};
+const geoStop=()=>{try{if(R.watch!=null)navigator.geolocation.clearWatch(R.watch)}catch(e){}R.watch=null};
+/* 日時・位置の焼き込み */
+const stampLines=(m,t,g)=>[fmt(t),g?`${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}  誤差 約${g.acc}m`:'位置：取得できていません','真心'+(m?'・'+m:'')];
+const drawStamp=(c,W,H,lines)=>{const fs=Math.round(Math.max(14,Math.min(W,H)*0.05));c.font=`700 ${fs}px "Hiragino Sans","Noto Sans JP",sans-serif`;const pad=Math.round(fs*.6),lh=Math.round(fs*1.3),bh=lines.length*lh+pad*2;c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,H-bh,W,bh);c.fillStyle='#fff';c.textBaseline='top';lines.forEach((l,i)=>c.fillText(l,pad,H-bh+pad+i*lh))};
+const loadImg=async f=>{try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){}return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{res(im)};im.onerror=rej;im.src=u})};
+const stampPhoto=async(f,m,t,g)=>{const im=await loadImg(f);let W=im.width||im.naturalWidth,H=im.height||im.naturalHeight;const sc=Math.min(1,2560/Math.max(W,H));W=Math.round(W*sc);H=Math.round(H*sc);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);drawStamp(x,W,H,stampLines(m,t,g));return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/jpeg',.9))};
+const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+const AUDIO_C={echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1};
+const getMedia=async k=>{const v={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};try{return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:AUDIO_C}:{audio:AUDIO_C,video:v})}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}};
+const mkRec=(st,mime,k)=>{const o={};if(mime)o.mimeType=mime;if(k==='a')o.audioBitsPerSecond=96000;else{o.videoBitsPerSecond=2500000;o.audioBitsPerSecond=96000}try{return new MediaRecorder(st,o)}catch(e){}try{return new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){}return new MediaRecorder(st)};
+const cleanup=()=>{cancelAnimationFrame(R.raf);clearInterval(R.tick);geoStop();wakeOff();[R.stream,R.cam].forEach(s=>{try{s&&s.getTracks().forEach(t=>t.stop())}catch(e){}});const pv=$('pv');pv.srcObject=null;pv.hidden=true;pv.removeAttribute('style');if(R.cv){R.cv.remove();R.cv=null}};
+const stopRec=reason=>{if(!R.rec)return;R.reason=reason||'';try{if(R.rec.state!=='inactive'){if(R.rec.state==='recording'){try{R.rec.requestData()}catch(e){}}R.rec.stop()}}catch(e){}};
 const startRec=async(k,panel)=>{
- if(R.rec){stopRec();return}
+ if(R.rec){stopRec('user');return}
+ if(R.starting)return;
  qpCur=panel;const m=panel?panel.dataset.m:'';
- if(!navigator.mediaDevices||!window.MediaRecorder){qmsg('このブラウザでは録音・録画が使えません。');return}
- let st;
- try{st=await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}
- catch(e){qmsg('マイクやカメラを使えませんでした。許可を確かめてください。このプレビュー画面では使えません（GitHub Pagesで開くと使えます）。');return}
- const mime=pick(k);let rec;
- try{rec=new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){st.getTracks().forEach(t=>t.stop());qmsg('録音を開始できませんでした。');return}
- Object.assign(R,{rec,chunks:[],kind:k,stream:st,t0:Date.now(),m,panel});
+ if(!navigator.mediaDevices||!window.MediaRecorder){qmsg('このブラウザでは録音・録画が使えません。SafariかChromeの最新版で開いてください。');return}
+ R.starting=true;setBtns();qmsg(k==='a'?'マイクを準備しています…':'カメラを準備しています…',panel);
+ let cam;
+ try{cam=await getMedia(k)}catch(e){R.starting=false;setBtns();qmsg(e&&e.name==='NotAllowedError'?'マイクやカメラの使用が許可されていません。ブラウザの設定で、このサイトのマイク・カメラを「許可」にしてください。':'マイクやカメラを使えませんでした。ほかのアプリが使っていないか確かめてください。このプレビュー画面では使えません（GitHub Pagesで開くと使えます）。',panel);return}
+ Object.assign(R,{cam,stream:cam,kind:k,m,panel,chunks:[],geo:null,geo0:null,reason:''});
+ geoWatch();wakeOn();
  const pv=$('pv');
- if(k==='v'){(panel?panel.querySelector('.qpv'):document.body).appendChild(pv);pv.srcObject=st;pv.hidden=false;try{await pv.play()}catch(e){}}
+ if(k==='v'){
+  (panel?panel.querySelector('.qpv'):document.body).appendChild(pv);pv.muted=true;pv.playsInline=true;pv.srcObject=cam;pv.hidden=false;try{await pv.play()}catch(e){}
+  if(STAMP&&HTMLCanvasElement.prototype.captureStream){try{
+   if(!pv.videoWidth)await withTimeout(new Promise(r=>pv.addEventListener('loadedmetadata',r,{once:true})),3000);
+   const W=pv.videoWidth||1280,H=pv.videoHeight||720;const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.style.cssText='display:block;width:min(100%,360px);border-radius:12px;margin-top:10px;background:#000';const cx=cv.getContext('2d');
+   pv.style.cssText='position:absolute;width:2px;height:2px;opacity:0;pointer-events:none';pv.parentNode.appendChild(cv);R.cv=cv;
+   const draw=()=>{try{cx.drawImage(pv,0,0,W,H);drawStamp(cx,W,H,stampLines(m,Date.now(),R.geo))}catch(e){}R.raf=requestAnimationFrame(draw)};draw();
+   const out=cv.captureStream(24);cam.getAudioTracks().forEach(t=>out.addTrack(t));R.stream=out;
+  }catch(e){R.stream=cam;if(R.cv){R.cv.remove();R.cv=null}pv.removeAttribute('style')}}
+ }
+ const mime=pick(k);let rec;
+ try{rec=mkRec(R.stream,mime,k)}catch(e){R.starting=false;cleanup();setBtns();qmsg('録音を始められませんでした。ページを開き直してもう一度試してください。',panel);return}
+ R.rec=rec;R.t0=Date.now();
+ cam.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(R.rec)stopRec('ended')}));
  rec.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
- rec.onstop=async()=>{clearInterval(R.tick);const type=rec.mimeType||mime||(k==='a'?'audio/webm':'video/webm');const x={t:R.t0,kind:k,m,type,dur:Math.round((Date.now()-R.t0)/1000),blob:new Blob(R.chunks,{type})};R.stream.getTracks().forEach(t=>t.stop());pv.srcObject=null;pv.hidden=true;R.rec=null;setBtns();await addRec(x);addLog(`${tagOf(m)}${KN[k]}を停止（${mmss(x.dur)}）`);renderRecs();qmsg(memWarn?'この環境では端末に保存できないため、画面を閉じると消えます。「記録」タブから早めに保存してください。':'保存しました。「記録」タブで再生・保存できます。',panel)};
- rec.start(1000);setBtns();qmsg(k==='a'?'録音しています。':'録画しています。',panel);
+ rec.onerror=()=>{if(R.rec)stopRec('error')};
+ rec.onstop=async()=>{
+  const type=(rec.mimeType||mime||(k==='a'?'audio/mp4':'video/mp4')).split(';')[0];
+  const dur=Math.round((Date.now()-R.t0)/1000),geo=R.geo||R.geo0,reason=R.reason,stamped=!!R.cv;
+  const blob=new Blob(R.chunks,{type});R.rec=null;cleanup();setBtns();
+  if(!blob.size){addLog(`${tagOf(m)}${KN[k]}に失敗（データが空）`);qmsg('うまく録れませんでした（データが空）。もう一度押して試してください。',panel);return}
+  const ok=await addRec({t:R.t0,kind:k,m,type,dur,geo,stamped,blob});
+  addLog(`${tagOf(m)}${KN[k]}を停止（${mmss(dur)}）`);renderRecs();
+  const why=reason==='hidden'?'画面が切り替わったので、そこまでを保存しました。':reason==='ended'?'マイク・カメラが止められたので（電話や他のアプリなど）、そこまでを保存しました。':reason==='error'?'途中でエラーが起きたので、そこまでを保存しました。':'';
+  qmsg(why+(ok?'保存しました。「記録」タブで再生・保存できます。':'この環境では端末に保存できないため、画面を閉じると消えます。「記録」タブから早めに保存してください。'),panel)};
+ /* iPhone（mp4）は区切らずに録る方が安定。Chromeなど（webm）は1秒ごとに区切って、途中で止まっても残るようにする */
+ try{if(/mp4/.test(rec.mimeType||mime))rec.start();else rec.start(1000)}catch(e){R.rec=null;R.starting=false;cleanup();setBtns();qmsg('録音を始められませんでした。',panel);return}
+ R.starting=false;setBtns();
+ qmsg((k==='a'?'録音しています。':'録画しています。')+('wakeLock' in navigator?'録音中は画面が消えないようにしています。':'画面を消したり、別のアプリに切り替えたりしないでください。'),panel);
  addLog(`${tagOf(m)}${KN[k]}を開始`,{officers:!m||m==='職質'});
  const tk=()=>{const t='● '+mmss(Math.round((Date.now()-R.t0)/1000));document.querySelectorAll('.qrt').forEach(s=>s.textContent=t)};tk();R.tick=setInterval(tk,1000);
 };
-$('qphoto').addEventListener('change',async()=>{const f=$('qphoto').files&&$('qphoto').files[0];$('qphoto').value;if(!f)return;const p=qpCur,m=p?p.dataset.m:'';await addRec({t:Date.now(),kind:'p',m,type:f.type||'image/jpeg',dur:0,blob:f});$('qphoto').value='';addLog(`${tagOf(m)}写真を撮影`,{officers:!m||m==='職質'});renderRecs();qmsg(memWarn?'この環境では保存できないため、画面を閉じると消えます。':'写真を保存しました。「記録」タブで見られます。',p)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(R.rec)stopRec('hidden')}else if(R.rec)wakeOn()});
+addEventListener('pagehide',()=>{if(R.rec)stopRec('hidden')});
+/* 写真 */
+let photoGeo=null;
+$('qphoto').addEventListener('change',async()=>{const f=$('qphoto').files&&$('qphoto').files[0];if(!f)return;$('qphoto').value='';const p=qpCur,m=p?p.dataset.m:'',t=Date.now();qmsg('写真を保存しています…',p);
+ const g=await withTimeout(photoGeo||getGeo(),6000);photoGeo=null;let out=f,orig=null;
+ if(STAMP){try{out=await stampPhoto(f,m,t,g);orig=f}catch(e){out=f;orig=null}}
+ const ok=await addRec({t,kind:'p',m,type:out.type||'image/jpeg',dur:0,geo:g||null,stamped:!!orig,blob:out,orig});
+ const en=addLog(`${tagOf(m)}写真を撮影`,{officers:!m||m==='職質'});if(g){en.geo=g;save();render()}
+ renderRecs();qmsg(ok?(orig?'日時と位置を入れて保存しました。元の写真も残しています。':'写真を保存しました。'):'この環境では保存できないため、画面を閉じると消えます。',p)});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-q]');if(!b)return;const p=qpOf(b),k=b.dataset.q;qpCur=p;
  if(k==='a'||k==='v'){startRec(k,p);return}
- if(k==='p'){$('qphoto').click();return}
+ if(k==='p'){photoGeo=getGeo();$('qphoto').click();return}
  if(k==='g'){qmsg('位置を取得しています…',p);const g=await getGeo();const m=p?p.dataset.m:'';const en=addLog(`${tagOf(m)}現在地を記録`);if(g){en.geo=g;save();render();qmsg(gtx(g),p)}else qmsg('位置を取得できませんでした。位置情報の許可を確かめてください（このプレビュー画面では使えません）。時刻だけ記録しました。',p)}});
 let delArm=null;
-$('recs').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=+b.dataset.del;if(delArm!==id){delArm=id;b.textContent='本当に削除？';setTimeout(()=>{if(delArm===id){delArm=null;b.textContent='削除'}},4000);return}delArm=null;await delRec(id);renderRecs()});
+$('recs').addEventListener('click',async e=>{const li=e.target.closest('li[data-i]');if(!li)return;const x=REC[+li.dataset.i];if(!x)return;
+ if(e.target.closest('[data-play]')){const slot=li.querySelector('.mslot');if(slot.firstChild){slot.innerHTML='';return}const u=URL.createObjectURL(blobOf(x));const el=document.createElement(x.kind==='a'?'audio':'video');el.controls=true;el.src=u;el.setAttribute('playsinline','');el.style.cssText='display:block;width:100%;max-height:300px;margin:6px 0;border-radius:8px';slot.appendChild(el);try{await el.play()}catch(_){}return}
+ if(e.target.closest('[data-dl]')){dl(blobOf(x),fname(x));return}
+ if(e.target.closest('[data-dlo]')){const o=blobOf(x,true)||x.orig;if(o)dl(o,fname(x,true));return}
+ const b=e.target.closest('[data-del]');if(!b)return;const id=x.id;if(delArm!==id){delArm=id;b.textContent='本当に削除？';setTimeout(()=>{if(delArm===id){delArm=null;b.textContent='削除'}},4000);return}delArm=null;await delRec(id);renderRecs()});
+const stampBox=$('stampOn');if(stampBox){stampBox.checked=STAMP;stampBox.addEventListener('change',()=>{STAMP=stampBox.checked;try{localStorage.setItem('magokoro-stamp',JSON.stringify(STAMP))}catch(e){}})}
 renderRecs();
 
 /* ===== アプリ全体 ===== */
