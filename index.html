@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>真心</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 落ち着いた、静かで頼れる。煽らない。
+   IDEA: 財布に入れておく、ラミネートされた「携帯カード」の束。
+   PICTURE: ワンタップで全画面に広がる大きなカード。
+   COLOUR and TYPE: 藍の帯、白いカード、朱は「大事」の一点だけ。Zen Kaku Gothic New。
+   LAYOUT: 片手のスマホ前提。上に深呼吸の一言、下にカード、その下に記録と注意。 */
+:root{color-scheme:light dark;--road:light-dark(#c9ced9,#3a4157);--ground:light-dark(#e7ece3,#141c2e);--bg:light-dark(#ffffff,#0c1120);--ink:light-dark(#141a2e,#e9ecf5);--sub:light-dark(#5a6279,#9aa3bb);--ai:light-dark(#1f2d5c,#2a3a72);--card:light-dark(#ffffff,#161d33);--line:light-dark(#dfe3ee,#283152);--soft:light-dark(#eef1f8,#121a30);--shu:#d2361f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+.view[hidden]{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.pri{background:var(--ai);color:#fff;border-color:var(--ai)}
+.note{font-size:14px;color:var(--sub);margin:12px 0 0;max-width:46em}
+.lead{color:var(--sub);margin:0}
+input,textarea,select{font:inherit;font-size:16px}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:980px;margin:0 auto}
+h2{font-size:22px;line-height:1.25;margin:0 0 6px;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ai);color:#fff}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.logo{font-weight:900;font-size:15px;opacity:.85}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight:900;text-wrap:balance}
+.calm{font-size:17px;max-width:40em;margin:0;opacity:.92}
+.calm b{color:#fff;border-bottom:2px solid var(--shu)}
+</style>
+<style>
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.md{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 8px 20px -16px rgba(20,30,70,.4)}
+.md svg{grid-row:span 2;width:56px;height:56px}
+.md b{font-size:19px;line-height:1.3}
+.md span{font-size:14px;color:var(--sub);line-height:1.5}
+.md:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+.tel{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.tel li{background:var(--soft);border-radius:14px;padding:12px 14px}
+.tel a{font-size:24px;font-weight:900;color:inherit;text-decoration:none;white-space:nowrap}
+.tel span{display:block;font-size:14px;color:var(--sub)}
+</style>
+<div class="view" id="v-home">
+<header class="band"><div class="wrap">
+  <div class="top"><span class="logo">暮らしの法律お困りガイド</span></div>
+  <h1>真心</h1>
+  <p class="calm">困ったときに、<b>その場で何をすればいいか</b>を案内します。いま起きていることを選んでください。</p>
+</div></header>
+<section class="band"><div class="wrap">
+  <div class="modes">
+    <a class="md" href="#shokushitsu"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="var(--ai)"/><path d="M28 12l13 5v10c0 9-6 15-13 18-7-3-13-9-13-18V17z" fill="#fff"/><path d="M22 28l5 5 8-9" stroke="var(--ai)" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><b>職務質問された</b><span>伝えるカード・タイマー・警察官がしてはいけないこと</span></a>
+    <a class="md" href="#jiko"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#2f6fd6"/><rect x="10" y="22" width="36" height="14" rx="5" fill="#fff"/><path d="M16 22l4-7h16l4 7" fill="#fff"/><circle cx="18" cy="37" r="4" fill="#2f6fd6" stroke="#fff" stroke-width="2"/><circle cx="38" cy="37" r="4" fill="#2f6fd6" stroke="#fff" stroke-width="2"/></svg><b>交通事故にあった</b><span>その場でやること・相手の情報・事故の図</span></a>
+    <a class="md" href="#chuushou"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#7a3fb0"/><path d="M13 16h30a3 3 0 013 3v15a3 3 0 01-3 3H26l-8 6v-6h-5a3 3 0 01-3-3V19a3 3 0 013-3z" fill="#fff"/><path d="M20 24h16M20 30h10" stroke="#7a3fb0" stroke-width="3" stroke-linecap="round"/></svg><b>ネットで中傷された</b><span>証拠の残し方・削除・投稿者の特定</span></a>
+    <a class="md" href="#tsukimatoi"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#b5651d"/><ellipse cx="22" cy="34" rx="5" ry="8" fill="#fff"/><ellipse cx="35" cy="22" rx="5" ry="8" fill="#fff"/><circle cx="22" cy="45" r="2.5" fill="#fff"/><circle cx="35" cy="33" r="2.5" fill="#fff"/></svg><b>つきまとわれている</b><span>記録のしかた・法律・相談先</span></a>
+    <a class="md" href="#kiroku"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="var(--shu)"/><circle cx="28" cy="28" r="13" fill="none" stroke="#fff" stroke-width="3"/><circle cx="28" cy="28" r="6" fill="#fff"/></svg><b>記録する</b><span>録音・録画・位置・できごとを時刻つきで</span></a>
+  </div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>緊急・相談の連絡先</h2>
+  <ul class="tel">
+    <li><a href="tel:110">110</a><span>警察（事件・事故）</span></li>
+    <li><a href="tel:119">119</a><span>救急・消防</span></li>
+    <li><a href="tel:%239110">#9110</a><span>警察相談専用電話（急ぎでない相談）</span></li>
+    <li><a href="tel:0570078374">0570-078374</a><span>法テラス・サポートダイヤル（相談窓口の案内）</span></li>
+  </ul>
+</div></section>
+</div>
+
+<div class="view" id="v-shokushitsu" hidden>
+<header class="band"><div class="wrap">
+  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <h1>職質モード</h1>
+  <p class="calm">まず深呼吸。<b>ゆっくり、丁寧に、手は見える位置に。</b>伝えたいカードをタップすると大きく表示されます。そのまま見せても、読み上げても大丈夫です。</p>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-top:14px}
+.cd{position:relative;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;min-height:118px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 0 var(--line),0 8px 20px -14px rgba(20,30,70,.35);transition:transform .12s}
+.cd:active{transform:scale(.98)}
+.cd .k{font-size:13px;color:var(--sub);font-weight:700}
+.cd .p{font-size:19px;font-weight:700;line-height:1.35}
+.cd.imp{border-color:var(--shu)}
+.cd.imp .k{color:var(--shu)}
+.lead{color:var(--sub);margin:0}
+</style>
+<section class="band"><div class="wrap">
+  <h2>伝えるカード</h2>
+  <p class="lead">朱色のふちは、最初に使うことが多いカードです。</p>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<style>
+.tm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;max-width:560px}
+.tm div{background:var(--soft);border-radius:14px;padding:12px 14px}
+.tl{display:block;font-size:13px;color:var(--sub);font-weight:700}
+.tm b{font-size:clamp(26px,7vw,38px);font-variant-numeric:tabular-nums;line-height:1.2}
+.tm .warn b{color:var(--shu)}
+.evs{margin:10px 0 0;padding:0;list-style:none;font-size:14px;color:var(--sub)}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>職質タイマー</h2>
+  <p class="lead">押すたびに時刻と位置が「記録」に残ります。長時間の留め置きかどうかは、始まった時刻と「はっきり断った」時刻が大事な手がかりになります。</p>
+  <div class="tm"><div id="tSb"><span class="tl">始まってから</span><b id="tS">--:--:--</b></div><div id="tRb"><span class="tl">はっきり断ってから</span><b id="tR">--:--:--</b></div></div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn pri" data-ev="start">職質が始まった</button>
+    <button class="btn" data-ev="refuse">はっきり断った</button>
+    <button class="btn" data-ev="warrant">令状を請求すると言われた</button>
+    <button class="btn" data-ev="end">解放された</button>
+    <button class="btn" id="tReset">リセット</button>
+  </div>
+  <ul class="evs" id="tEv"></ul>
+  <p class="note">判例の例：約6時間半以上の留め置きは違法（最決平成6年9月16日）。はっきり断った後もさらに約1時間半、合計約3時間半以上とどめたのは違法（東京高判平成23年3月17日）。一方、令状請求の手続きに入った後、約3時間21分とどめたのが適法とされた例もあります。時間の長さだけでなく、引き止め方や令状請求の有無で判断されます。</p>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.box{background:var(--soft);border-radius:16px;padding:18px}
+.box h3{font-size:18px;margin:0 0 8px}
+.box ul{margin:0;padding-left:1.2em}
+.box li{margin:4px 0}
+.box.no h3{color:var(--shu)}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div class="box no">
+    <h3>やってはいけないこと</h3>
+    <ul>
+      <li>押す、つかむ、腕を振り払う（公務執行妨害を疑われるおそれ。刑法95条）</li>
+      <li>急に走って逃げる（かえって疑いを強めます）</li>
+      <li>うその名前や住所を言う</li>
+      <li>大声や挑発的な言葉</li>
+      <li>スマホを顔の前に突きつけて撮る、撮りながらつきまとう</li>
+      <li>撮った映像をそのままSNSに載せる（警察官にも肖像権があり、コメント次第で名誉毀損の問題も。記録は弁護士への相談用に）</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>こんなときは話が別です</h3>
+    <ul>
+      <li><b>車やバイクを運転中</b>：違反や違反の疑い（無免許・飲酒・整備不良など）で停止を求められたときは、運転免許証を見せる義務があります（道路交通法95条2項・67条など）。理由を示さない一斉検問への協力は任意とされますが（最決昭和55年9月22日）、その場で飲酒などの疑いが出れば義務に変わります。</li>
+      <li><b>令状がある</b>（逮捕状・捜索差押許可状）：任意ではなく強制です。内容を見せてもらい、抵抗はせず、弁護士を呼びたいと伝えます。</li>
+      <li><b>刃物などを持っている</b>：正当な理由がないと、それだけで違法になることがあります。</li>
+    </ul>
+  </div>
+</div></section>
+
+<style>
+.ng{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.ng li{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ai);border-radius:12px;padding:12px 14px}
+.ng b{display:block;font-size:17px;line-height:1.4}
+.ng span{display:block;font-size:14px;color:var(--sub);margin-top:4px}
+.after{margin-top:16px;background:var(--soft);border-radius:16px;padding:16px 18px}
+.after h3{font-size:18px;margin:0 0 6px}
+.after ol{margin:0;padding-left:1.4em}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>警察官がしてはいけないこと</h2>
+  <p class="lead">法律と判例で決まっている主な限界です。ただし、その場で「違法だ」と言い争うのはやめましょう。<b>記録して、あとで争う</b>のが基本です。</p>
+  <ul class="ng">
+    <li><b>答えを無理やり言わせる</b><span>答弁の強要はできません（警職法2条3項、憲法38条1項）</span></li>
+    <li><b>意に反して警察署へ連れて行く</b><span>法律の手続きによらない連行・拘束はできません（警職法2条3項）</span></li>
+    <li><b>意思を押さえつける強制</b><span>強制に至る力の行使は令状などがなければできません（最決昭和51年3月16日）</span></li>
+    <li><b>承諾なくポケットに手を入れて中身を出す</b><span>捜索に近い行為として違法とされた例があります（最判昭和53年9月7日）</span></li>
+    <li><b>令状なしで捜索・差押え</b><span>現行犯逮捕などの例外を除き、令状が必要です（憲法35条）</span></li>
+    <li><b>何時間も留め置く</b><span>約6時間半の留め置きが違法とされた例があります（最決平成6年9月16日）</span></li>
+    <li><b>暴行や、ひどい扱い</b><span>特別公務員暴行陵虐罪という犯罪になります（刑法195条）</span></li>
+    <li><b>職権を必要以上に使う</b><span>手段は必要最小限で、濫用は許されません（警職法1条2項）</span></li>
+    <li><b>承諾なく顔を撮影する</b><span>現行犯で証拠保全の必要があるときなどの例外を除き、許されません（最大判昭和44年12月24日）</span></li>
+  </ul>
+  <div class="after">
+    <h3>おかしいと思ったら</h3>
+    <ol>
+      <li>その場では逆らわず、「同意していません」と言葉で伝える</li>
+      <li>時刻、場所、警察官の所属・氏名・番号、言われたこと、されたことを「記録」タブに残す</li>
+      <li>都道府県の公安委員会に、文書で苦情を申し出ることができます（警察法79条）</li>
+      <li>けがや損害があれば、弁護士や法テラスに相談する</li>
+    </ol>
+  </div>
+  <p class="note">根拠：警察官職務執行法1条・2条、警察手帳規則5条、憲法35条・38条1項、刑法95条・195条、刑事訴訟法110条・201条、警察法79条、道路交通法67条・95条、最判昭和53年6月20日、最判昭和53年9月7日、最決昭和51年3月16日、最決昭和55年9月22日、最決平成6年9月16日、最大判昭和44年12月24日、東京高判平成21年7月1日、東京高判平成22年11月8日、東京高判平成23年3月17日。</p>
+</div></section>
+</div>
+
+<div class="view" id="v-kiroku" hidden>
+<header class="band"><div class="wrap">
+  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <h1>記録</h1>
+  <p class="calm">録音・録画、位置、警察官の番号、できごとを<b>時刻つきで残す</b>場所です。どのモードから記録しても、ここにまとまります。</p>
+</div></header>
+
+<style>
+.recrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.big{min-height:56px;padding:10px 22px;font-size:17px}
+.btn.on{background:var(--shu);border-color:var(--shu);color:#fff}
+.rt{font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;color:var(--shu)}
+#pv{display:block;width:min(100%,360px);border-radius:12px;margin-top:12px;background:#000}
+#recs{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px;max-width:640px}
+#recs li{background:var(--soft);border-radius:12px;padding:10px 14px}
+#recs audio,#recs video{display:block;width:100%;max-width:100%;margin:6px 0}
+#recs video{max-height:260px;background:#000;border-radius:8px}
+#recs .row a{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.note{font-size:14px;color:var(--sub);margin:12px 0 0;max-width:46em}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>録音・録画</h2>
+  <p class="lead">自分がやりとりしている内容を、そのまま残せます。データはこの端末の中だけに保存され、どこにも送信しません。</p>
+  <div class="recrow">
+    <button class="btn pri big" id="rA">録音を始める</button>
+    <button class="btn big" id="rV">録画を始める</button>
+    <span class="rt" id="rT" aria-live="polite"></span>
+  </div>
+  <video id="pv" playsinline muted hidden></video>
+  <div class="msg" id="rM" role="status"></div>
+  <ul id="recs"></ul>
+  <p class="note">iPhoneなどでは、画面を消したり別のアプリに切り替えたりすると録音が止まることがあります。録音中は画面をつけたままにしてください。録画は距離をとり、胸の高さで。初回はマイクやカメラの許可を求められます。</p>
+</div></section>
+
+<style>
+.log{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:640px}
+.log label{font-size:14px;color:var(--sub);font-weight:700}
+.log input,.log textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.log textarea{min-height:90px;resize:vertical}
+.ofs{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0}
+.ofs legend{font-size:14px;font-weight:700;color:var(--sub);padding:0 4px}
+.og{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:10px}
+.chips{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.chips li{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px}
+.chips .h{color:var(--sub);font-size:13px;background:none;border:0;padding:0}
+.x{min-width:44px;min-height:44px;border:0;background:transparent;font-size:22px;line-height:1}
+.badge{font-size:20px!important;font-weight:900;letter-spacing:.06em}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.pri{background:var(--ai);color:#fff;border-color:var(--ai)}
+#entries{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;max-width:640px}
+#entries li{background:var(--soft);border-radius:12px;padding:10px 14px;white-space:pre-wrap;font-size:15px}
+#entries time{display:block;font-weight:700;font-size:13px;color:var(--sub)}
+.msg{font-size:14px;color:var(--sub);min-height:1.4em}
+</style>
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>その場で記録</h2>
+  <p class="lead">記録は、この端末のブラウザの中だけに保存されます。どこにも送信しません。録音・録画を始めると、GPSの位置も自動で残ります（許可した場合）。</p>
+  <form class="log" id="logf" style="margin-top:12px">
+    <div><label for="lp">場所</label><input id="lp" placeholder="例：〇〇駅 東口の前"><div class="row" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="geo">GPSで現在地を入れる</button><span class="msg" id="gs" style="min-height:0"></span></div></div>
+    <fieldset class="ofs"><legend>警察官の番号と名前</legend>
+      <div class="og">
+        <div><label for="ob">識別章・手帳の番号</label><input id="ob" class="badge" autocapitalize="characters" autocomplete="off" placeholder="胸の識別章の番号"></div>
+        <div><label for="ou">所属</label><input id="ou" placeholder="例：〇〇署 地域課"></div>
+        <div><label for="on">氏名</label><input id="on" autocomplete="off"></div>
+        <div><label for="or">階級</label><input id="or" placeholder="例：巡査部長"></div>
+      </div>
+      <div><label for="of">特徴・メモ</label><input id="of" placeholder="例：眼鏡、背が高い、自転車で来た"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" type="button" id="oadd">この警察官を追加</button></div>
+      <ul class="chips" id="olist"></ul>
+    </fieldset>
+    <div><label for="lt">言われたこと・したこと</label><textarea id="lt" placeholder="例：カバンの中を見せてと言われた。同意しないと伝えた。"></textarea></div>
+    <div class="row">
+      <button class="btn pri" type="submit">今の時刻で記録</button>
+      <button class="btn" type="button" id="copy">全部コピー</button>
+      <button class="btn" type="button" id="clear">記録を消す</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </form>
+  <ul id="entries"></ul>
+</div></section>
+
+</div>
+<style>
+.ck{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px;max-width:760px}
+.ck label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.ck input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ai)}
+.ck b{display:block}
+.ck small{display:block;color:var(--sub);font-size:14px}
+.ck input:checked~span{opacity:.55}
+.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;max-width:760px;margin-top:12px}
+.fm label{font-size:14px;color:var(--sub);font-weight:700;display:block}
+.fm input,.fm textarea,.fm select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.fm .full{grid-column:1/-1}
+.fm textarea{min-height:84px;resize:vertical}
+.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px;max-width:760px}
+.steps li{counter-increment:s;position:relative;padding:12px 14px 12px 54px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--ai);color:#fff;font-weight:900;display:grid;place-items:center;font-size:15px}
+.steps b{display:block}
+.list{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;max-width:760px}
+.list li{background:var(--soft);border-radius:12px;padding:10px 14px;white-space:pre-wrap;font-size:15px;overflow-wrap:anywhere}
+.mapw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:16px;align-items:start}
+@media(max-width:760px){.mapw{grid-template-columns:minmax(0,1fr)}}
+#map{width:100%;aspect-ratio:1;max-height:72vh;border-radius:16px;touch-action:none;user-select:none;display:block;background:var(--ground);border:1px solid var(--line)}
+#map .it{cursor:grab}
+#map text{font:700 13px "Zen Kaku Gothic New",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.pal .btn{min-height:40px;padding:6px 12px;font-size:14px}
+.pal .btn[aria-pressed=true]{background:var(--ai);color:#fff;border-color:var(--ai)}
+.selp{background:var(--soft);border-radius:14px;padding:12px;margin-top:10px}
+.selp[hidden]{display:none}
+.selp input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin:6px 0 8px}
+.sub3{font-size:14px;font-weight:700;color:var(--sub);margin:12px 0 6px}
+</style>
+
+<div class="view" id="v-jiko" hidden>
+<header class="band"><div class="wrap">
+  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <h1>交通事故モード</h1>
+  <p class="calm">まず<b>自分と周りの安全</b>。けが人がいたら、迷わず119番。上から順に、できたものにチェックを入れていきましょう。</p>
+</div></header>
+<section class="band"><div class="wrap">
+  <h2>その場でやること</h2>
+  <ul class="ck" id="ckJ">
+    <li><label><input type="checkbox" data-ck="j1"><span><b>すぐに車を止める</b><small>ハザードを出し、後ろの車に注意。事故を起こした運転者は、すぐ止まる義務があります（道路交通法72条1項）。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="j2"><span><b>けが人を助ける・119番</b><small>見た目にけががなくても声をかけます。救護は運転者の義務です（同条）。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="j3"><span><b>二次事故を防ぐ</b><small>発炎筒や三角表示板。高速道路ではガードレールの外へ避難。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="j4"><span><b>110番で警察に届ける</b><small>物だけが壊れた事故でも報告の義務があります（同条）。届けないと、保険で必要な「交通事故証明書」が出ません。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="j5"><span><b>相手の情報を控える</b><small>氏名・住所・電話・車のナンバー・保険会社。下のフォームに入れると「記録」に残ります。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="j6"><span><b>写真とドラレコ</b><small>車の位置、傷、ブレーキ痕、信号、標識、道路全体。ドライブレコーダーの映像は上書きされる前に保存。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="j7"><span><b>目撃者の連絡先</b><small>その場を離れると、あとから探すのはとても難しくなります。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="j8"><span><b>自分の保険会社に連絡</b><small>「弁護士費用特約」が付いているかも確認しましょう。</small></span></label></li>
+    <li><label><input type="checkbox" data-ck="j9"><span><b>痛みがなくても病院へ</b><small>むち打ちなどは後から出ることがあります。人身事故として扱ってもらうには診断書が必要です。</small></span></label></li>
+  </ul>
+  <div class="row" style="margin-top:10px"><button class="btn" type="button" data-ckreset="ckJ">チェックを外す</button></div>
+  <div class="box no" style="margin-top:16px;max-width:760px">
+    <h3>その場でしないこと</h3>
+    <ul>
+      <li>その場で示談する、念書を書く、お金を受け取る・渡す</li>
+      <li>「全部こちらが悪い」と言い切る（過失の割合はあとで決まります）</li>
+      <li>警察を呼ばずに別れる</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>相手の情報</h2>
+  <form class="fm" id="jf">
+    <div><label for="jn">氏名</label><input id="jn" autocomplete="off"></div>
+    <div><label for="jt">電話</label><input id="jt" inputmode="tel" autocomplete="off"></div>
+    <div><label for="jc">車のナンバー</label><input id="jc" placeholder="例：品川 300 あ 12-34" autocomplete="off"></div>
+    <div><label for="ji">保険会社</label><input id="ji" autocomplete="off"></div>
+    <div class="full"><label for="ja">住所・メモ</label><input id="ja" autocomplete="off"></div>
+    <div class="full row"><button class="btn pri" type="submit">「記録」に残す</button><span class="msg" id="jm"></span></div>
+  </form>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>事故の図</h2>
+  <p class="lead">道路を選んで、車や人を置き、指で動かします。選んだものは回したり名前を変えたりできます。保険会社や警察に説明するときに使えます。</p>
+  <div class="mapw" style="margin-top:12px">
+    <svg id="map" viewBox="0 0 400 400" role="img" aria-label="事故の図"></svg>
+    <div>
+      <div class="sub3">道路</div>
+      <div class="pal" id="tplb">
+        <button class="btn" data-tpl="cross">十字路</button><button class="btn" data-tpl="t">T字路</button><button class="btn" data-tpl="straight">直線</button><button class="btn" data-tpl="park">駐車場</button>
+      </div>
+      <div class="sub3">置くもの</div>
+      <div class="pal" id="addb">
+        <button class="btn" data-add="me">自分の車</button><button class="btn" data-add="you">相手の車</button><button class="btn" data-add="bike">バイク</button><button class="btn" data-add="cycle">自転車</button><button class="btn" data-add="walk">歩行者</button><button class="btn" data-add="sig">信号</button><button class="btn" data-add="stop">止まれ</button><button class="btn" data-add="arrow">進む向き</button><button class="btn" data-add="hit">ぶつかった所</button>
+      </div>
+      <div class="selp" id="selp" hidden>
+        <label for="mlab" style="font-size:14px;font-weight:700;color:var(--sub)">名前</label>
+        <input id="mlab" autocomplete="off">
+        <div class="pal"><button class="btn" data-rot="-15">左に回す</button><button class="btn" data-rot="15">右に回す</button><button class="btn" data-rot="90">90°</button><button class="btn" id="mdel">消す</button></div>
+      </div>
+      <div class="sub3">図について</div>
+      <div class="pal"><button class="btn" id="mcopy">図をコピー（SVG）</button><button class="btn" id="msave">画像を保存</button><button class="btn" id="mclr">全部消す</button></div>
+      <div class="msg" id="mmsg" role="status"></div>
+    </div>
+  </div>
+  <form class="fm" style="margin-top:14px" onsubmit="return false">
+    <div class="full"><label for="mdesc">状況の説明</label><textarea id="mdesc" placeholder="時刻、天気、明るさ、それぞれの速度、信号の色、どちらが先に交差点に入ったか、ウインカーの有無など"></textarea></div>
+  </form>
+  <p class="note">このアプリは過失の割合は判断しません。割合は保険会社どうしの交渉や、弁護士・裁判所が、過去の裁判例をもとに決めていきます。根拠：道路交通法72条1項。</p>
+</div></section>
+</div>
+
+<div class="view" id="v-chuushou" hidden>
+<header class="band"><div class="wrap">
+  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <h1>ネット中傷モード</h1>
+  <p class="calm">消される前に、<b>まず証拠を残す</b>。言い返したくなっても、書き込みで応戦するのはやめましょう。</p>
+</div></header>
+<section class="band"><div class="wrap">
+  <h2>やることの順番</h2>
+  <ol class="steps">
+    <li><b>証拠を残す</b>URLと投稿日時が一緒に写るスクリーンショット、投稿者のアカウント名とプロフィール、前後のやりとり。ページをPDFで保存するのも有効です。</li>
+    <li><b>急ぐ</b>投稿者の特定に必要な通信の記録（ログ）は、数か月で消えることが多いです。特定まで考えるなら早めに弁護士へ。</li>
+    <li><b>削除を求める</b>サイトの通報・削除依頼フォームから。どうすればいいか分からないときは、総務省の「違法・有害情報相談センター」に相談できます。</li>
+    <li><b>投稿者を特定する</b>裁判所の「発信者情報開示命令」などの手続きで、サイトやプロバイダに投稿者の情報を出させます（情報流通プラットフォーム対処法。旧プロバイダ責任制限法）。</li>
+    <li><b>責任を問う</b>損害賠償の請求や、名誉毀損（刑法230条）・侮辱（刑法231条）での刑事告訴。どちらも弁護士への相談がおすすめです。</li>
+  </ol>
+  <div class="box no" style="margin-top:16px;max-width:760px">
+    <h3>しないこと</h3>
+    <ul>
+      <li>反論の書き込みで応戦する、相手の個人情報を晒し返す</li>
+      <li>証拠を残す前に通報して、消されてしまう</li>
+      <li>スクリーンショットだけでURLや日時が分からない保存のしかた</li>
+    </ul>
+  </div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>投稿の一覧を作る</h2>
+  <p class="lead">スクリーンショットは端末の機能で撮り、ここには一覧表としてまとめます。弁護士に渡すときに、そのままコピーできます。</p>
+  <form class="fm" id="cf">
+    <div class="full"><label for="cu">投稿のURL</label><input id="cu" inputmode="url" autocomplete="off" placeholder="https://"></div>
+    <div><label for="cd">投稿された日時</label><input id="cd" type="datetime-local"></div>
+    <div><label for="ca">投稿者のアカウント</label><input id="ca" autocomplete="off" placeholder="例：@example"></div>
+    <div class="full"><label for="cx">内容（そのまま書き写す）</label><textarea id="cx"></textarea></div>
+    <div class="full"><label for="cn">メモ</label><input id="cn" autocomplete="off" placeholder="例：スクショ保存済み、3件目"></div>
+    <div class="full row"><button class="btn pri" type="submit">一覧に追加</button><button class="btn" type="button" id="ccopy">一覧をコピー</button><span class="msg" id="cm"></span></div>
+  </form>
+  <ul class="list" id="clist"></ul>
+</div></section>
+</div>
+
+<div class="view" id="v-tsukimatoi" hidden>
+<header class="band"><div class="wrap">
+  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <h1>つきまといモード</h1>
+  <p class="calm">自分の安全がいちばん大事です。<b>危ないと感じたら、迷わず110番。</b>人の多い場所や、お店・交番に入りましょう。</p>
+</div></header>
+<section class="band"><div class="wrap two">
+  <div class="box">
+    <h3>相手が分からない・知らない人</h3>
+    <ul>
+      <li><b>ストーカー規制法</b>：恋愛感情や、それが満たされなかった恨みからのつきまといや待ち伏せが対象です。</li>
+      <li><b>迷惑防止条例</b>：多くの都道府県で、悪意によるつきまといや見張りを禁止しています。</li>
+      <li>日時・場所・相手の特徴・車のナンバーの記録が、警察に動いてもらう一番の材料になります。</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>相手が警察官の場合</h3>
+    <ul>
+      <li>公道や店、電車でついて歩く尾行や見張りは、任意捜査として一般に適法とされ、やめさせる法的な手段はほとんどありません。</li>
+      <li>違法になりうるのは、囲んで立ち去れなくする、行く手をふさぐ、体をつかむなど、自由を押さえつけたときです。</li>
+      <li>「職務質問ですか？ 立ち去ってもいいですか？」と聞き、記録します。おかしいと思えば公安委員会への苦情（警察法79条）や弁護士へ。</li>
+    </ul>
+  </div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>その場ですぐ記録</h2>
+  <p class="lead">時刻と位置は自動で入ります。「記録」タブにまとまります。</p>
+  <form class="fm" id="tf">
+    <div><label for="tp">場所</label><input id="tp" autocomplete="off" placeholder="例：〇〇駅のホーム"></div>
+    <div><label for="tc">車のナンバー</label><input id="tc" autocomplete="off"></div>
+    <div class="full"><label for="tw">相手の特徴</label><input id="tw" autocomplete="off" placeholder="例：黒い上着、40代くらい、男性2人"></div>
+    <div class="full"><label for="tx">何があったか</label><textarea id="tx" placeholder="例：駅から家まで約10分、後ろを歩いてきた"></textarea></div>
+    <div class="full row"><button class="btn pri" type="submit">記録する</button><span class="msg" id="tm"></span></div>
+  </form>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>相談先</h2>
+  <ul class="tel">
+    <li><a href="tel:110">110</a><span>危険を感じたとき</span></li>
+    <li><a href="tel:%239110">#9110</a><span>警察相談専用電話（ストーカー・つきまといの相談）</span></li>
+    <li><a href="tel:0570078374">0570-078374</a><span>法テラス・サポートダイヤル</span></li>
+    <li><a href="tel:0570064556">0570-064-556</a><span>こころの健康相談統一ダイヤル</span></li>
+  </ul>
+  <p class="note">見張られている感じが長く続いて、眠れない・食べられないほどつらいときは、一人で抱えずに、信頼できる人や相談窓口にも話してみてください。話すだけでも、次にどうするかが見えやすくなります。</p>
+</div></section>
+</div>
+
+<style>
+footer{font-size:14px;color:var(--sub)}
+footer p{max-width:46em;margin:0 0 8px}
+</style>
+<footer class="band"><div class="wrap">
+  <p>このアプリは弁護士による法律相談ではありません。法令と最高裁判例にもとづく一般的な案内で、内容の正確さや、あなたの状況への当てはまりは保証しません。困ったときは、弁護士や各地の弁護士会、法テラスに相談してください。</p>
+  <p>各モードの根拠条文・判例は、それぞれのページの下に載せています。条文は e-Gov 法令検索で確認できます。記録や録音はすべてこの端末の中に保存され、どこにも送信しません。</p>
+</div></footer>
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav a{min-height:56px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;color:var(--sub);text-decoration:none;line-height:1.2;padding:4px 1px;white-space:nowrap;letter-spacing:-.03em}
+.nav a[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px var(--shu)}
+.nav a:focus-visible{outline:3px solid var(--shu);outline-offset:-3px}
+</style>
+<nav class="nav" aria-label="モード">
+  <a href="#home">ホーム</a><a href="#shokushitsu">職質</a><a href="#jiko">事故</a><a href="#chuushou">中傷</a><a href="#tsukimatoi">つきまとい</a><a href="#kiroku">記録</a>
+</nav>
+
+<style>
+#ov{position:fixed;inset:0;background:var(--ai);color:#fff;display:none;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) max(5vw,18px) 20px;z-index:10;overflow:auto}
+#ov.on{display:flex}
+#ov .say{flex:1;display:flex;align-items:center;font-size:clamp(30px,8vw,64px);font-weight:900;line-height:1.3;text-wrap:balance;padding:20px 0}
+#ov .why{background:rgba(255,255,255,.1);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.6}
+#ov .why b{display:block;margin-bottom:4px}
+#ov .ctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#ov .btn{background:#fff;color:var(--ai);border:0}
+#ov .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+</style>
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="say">
+  <div class="say" id="say"></div>
+  <details class="why"><summary><b style="display:inline">根拠と注意</b></summary><div id="why" style="margin-top:8px"></div></details>
+  <div class="ctl">
+    <button class="btn" id="speak">読み上げる</button>
+    <button class="btn ghost" id="close">閉じる</button>
+  </div>
+</div>
+
+<script>
+{
+const cards=[
+ {k:'まず確認',imp:1,p:'これは任意の職務質問ですか？',w:'職務質問は警察官職務執行法2条1項にもとづく任意の手続きです。同条3項により、法律の手続きによらずに身柄を拘束されたり、答えを強要されたりすることはありません。'},
+ {k:'立ち去る',imp:1,p:'私は拘束されていますか？ 用事があるので、もう行ってもいいですか？',w:'任意なので、立ち去ること自体はできます（警職法2条3項）。ただし判例上、呼び止めるために前に立つなど、強制に至らない程度の行為は許される場合があります（最決昭和51年3月16日）。押しのけずに、言葉で伝え続けてください。'},
+ {k:'所持品',imp:1,p:'所持品検査には同意しません。',w:'所持品検査は原則として本人の承諾が必要です。ただし最判昭和53年6月20日は、承諾がなくても必要性・緊急性があり、相当な範囲なら許される場合があるとしています。自分から開けて見せる義務はありません。もし手を入れられても体で抵抗せず「同意していません」と言い、記録してください。'},
+ {k:'同行',p:'警察署へ一緒に行くのはお断りします。',w:'警職法2条2項で同行を求めることはできますが、同条3項により、本人の意に反して警察署へ連れて行かれることはありません。'},
+ {k:'身分',p:'警察手帳を見せてください。番号を控えさせてください。',w:'警察官は職務の執行にあたり、警察官であることを示す必要があるときは証票と記章を示すことになっています（警察手帳規則5条）。制服の胸には個人を識別する番号の識別章も付いています。手帳の氏名・階級と識別章の番号を、「記録」タブに控えましょう。'},
+ {k:'記録',p:'記録のため、やりとりを録音・メモさせてください。',w:'公道でのやりとりを録音・メモすることを一般的に禁じる法律はありません。ただし、警察官の顔などをネットに公開するのは肖像権などの別の問題があるので避けましょう。'},
+ {k:'撮影',p:'記録のため、少し離れて撮影します。',w:'公道で公務中の警察官を撮影することを禁じる法律はありません。「撮らないで」はお願いです。ただし、スマホを顔の前に突きつける、つきまとう、行く手をふさぐと公務執行妨害（刑法95条）を疑われるおそれがあります。距離をとり、胸の高さで。スマホを出すときは「スマホを出します」と一言。取り上げられそうになっても引っ張り合わず、音声で残します。駅構内や店内など私有地では、施設が撮影を禁止できます。相手を刺激しにくいのは録音のほうです。'},
+ {k:'話さない',p:'質問にはお答えしません。',w:'答えを強要されることはありません（警職法2条3項、憲法38条1項）。黙っているだけで違法になることはありませんが、言い方は丁寧に。'},
+ {k:'弁護士',p:'弁護士に相談してから話します。',w:'弁護士がいない場合でも、各地の弁護士会の当番弁護士制度があります（逮捕された場合、初回無料で1回接見を頼めます）。'},
+ {k:'令状請求',p:'令状を請求しているのですか？ いつ請求しましたか？',w:'令状を請求する段階に入ると、その間はある程度強く引き止めることも許されやすくなる、という高裁の判断があります（東京高判平成21年7月1日、同平成22年11月8日）。答えと時刻を職質タイマーで記録してください。'},
+ {k:'令状',p:'令状はありますか？ あれば見せてください。',w:'逮捕状や捜索差押許可状による手続きは強制処分で、令状は本人に示す決まりです（刑事訴訟法201条・110条）。令状があるなら抵抗せず、内容を確認して弁護士を呼びたいと伝えてください。'}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('grid').innerHTML=cards.map((c,i)=>`<button class="cd${c.imp?' imp':''}" data-i="${i}"><span class="k">${c.k}</span><span class="p">${c.p}</span></button>`).join('');
+let cur=null,last=null;
+const open=i=>{cur=cards[i];$('say').textContent=cur.p;$('why').textContent=cur.w;$('ov').classList.add('on');$('close').focus()};
+const shut=()=>{$('ov').classList.remove('on');try{speechSynthesis.cancel()}catch(e){}if(last)last.focus()};
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b)return;last=b;open(+b.dataset.i)});
+$('close').addEventListener('click',shut);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on'))shut()});
+$('speak').addEventListener('click',()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cur.p);u.lang='ja-JP';u.rate=.9;speechSynthesis.speak(u)}catch(e){$('speak').textContent='この環境では読み上げできません'}});
+
+const KEY='magokoro-shokushitsu-log';
+let log=[];
+try{log=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){log=[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(log))}catch(e){$('msg').textContent='この環境では保存できないため、画面を閉じると消えます。'}};
+const fmt=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}/${z(d.getMonth()+1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`};
+const gtx=g=>`位置：${g.lat}, ${g.lng}（誤差 約${g.acc}m）`;
+const murl=g=>`https://www.google.com/maps?q=${g.lat},${g.lng}`;
+const otx=o=>[o.badge&&'番号 '+o.badge,o.unit,o.rank,o.name,o.feat&&'（'+o.feat+'）'].filter(Boolean).join(' ');
+const line=x=>[x.place&&'場所：'+x.place,x.geo&&gtx(x.geo),x.officer&&'警察官：'+x.officer,...(x.officers||[]).map((o,i)=>`警察官${i+1}：`+otx(o)),x.text].filter(Boolean).join('\n');
+const render=()=>{$('entries').innerHTML=log.length?log.slice().reverse().map(x=>`<li><time>${esc(fmt(x.t))}</time>${esc(line(x))||'（時刻のみ）'}${x.geo?`<br><a href="${esc(murl(x.geo))}" target="_blank" rel="noopener">地図で見る</a>`:''}</li>`).join(''):'<li style="color:var(--sub)">まだ記録はありません。何も書かずにボタンを押すだけでも、時刻が残せます。</li>'};
+render();
+const getGeo=()=>new Promise(res=>{try{if(!navigator.geolocation)return res(null);navigator.geolocation.getCurrentPosition(p=>res({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}),()=>res(null),{enableHighAccuracy:true,timeout:10000,maximumAge:30000})}catch(e){res(null)}});
+let pg=null;
+$('geo').addEventListener('click',async()=>{$('gs').textContent='位置を取得しています…';const g=await getGeo();if(!g){$('gs').textContent='位置を取得できませんでした。位置情報の許可を確認してください（このプレビュー画面では使えないことがあります）。';return}pg=g;$('gs').textContent=gtx(g)+'　記録ボタンで一緒に残ります。'});
+const OK='magokoro-officers';let po=[];
+try{po=JSON.parse(localStorage.getItem(OK)||'[]')}catch(e){po=[]}
+const osave=()=>{try{localStorage.setItem(OK,JSON.stringify(po))}catch(e){}};
+const oget=()=>{const o={badge:$('ob').value.trim().toUpperCase(),unit:$('ou').value.trim(),name:$('on').value.trim(),rank:$('or').value.trim(),feat:$('of').value.trim()};return Object.values(o).some(Boolean)?o:null};
+const oclear=()=>['ob','on','or','of'].forEach(i=>$(i).value='');
+const orender=()=>{$('olist').innerHTML=po.length?'<li class="h" style="background:none;border:0;padding:0">この場の警察官（記録や録音のたびに一緒に残ります）</li>'+po.map((o,i)=>`<li><span>${esc(otx(o))}</span><button type="button" class="x" data-o="${i}" aria-label="この警察官を外す">×</button></li>`).join(''):''};
+orender();
+$('oadd').addEventListener('click',()=>{const o=oget();if(!o){$('msg').textContent='番号か名前などを入れてください。';return}po.push(o);oclear();osave();orender();$('msg').textContent='追加しました。';$('ob').focus()});
+$('olist').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;po.splice(+b.dataset.o,1);osave();orender()});
+$('logf').addEventListener('submit',e=>{e.preventDefault();const o0=oget();if(o0){po.push(o0);oclear();osave();orender()}const en={t:Date.now(),place:$('lp').value.trim(),officers:po.slice(),text:$('lt').value.trim()};if(pg){en.geo=pg;pg=null;$('gs').textContent=''}log.push(en);$('lt').value='';save();render();$('msg').textContent='記録しました。'});
+$('copy').addEventListener('click',async()=>{const s=log.map(x=>fmt(x.t)+'\n'+line(x)).join('\n\n');try{await navigator.clipboard.writeText(s||'記録なし');$('msg').textContent='コピーしました。'}catch(e){$('msg').textContent='コピーできませんでした。'}});
+let armed=false;
+$('clear').addEventListener('click',()=>{if(!armed){armed=true;$('clear').textContent='本当に消す？もう一度押す';setTimeout(()=>{armed=false;$('clear').textContent='記録を消す'},4000);return}armed=false;$('clear').textContent='記録を消す';log=[];save();render();$('msg').textContent='記録を消しました。'});
+
+/* 録音・録画 */
+const R={rec:null,chunks:[],kind:null,stream:null,t0:0,tick:null,btn:null};
+let mem=[];
+const pick=k=>{const c=k==='a'?['audio/webm;codecs=opus','audio/mp4','audio/webm']:['video/mp4','video/webm;codecs=vp9,opus','video/webm'];try{for(const m of c)if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return ''};
+const dbp=new Promise(res=>{try{const q=indexedDB.open('magokoro',1);q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
+const tx=async(mode,fn)=>{const db=await dbp;if(!db)return null;return new Promise(res=>{try{const t=db.transaction('recs',mode),st=t.objectStore('recs'),r=fn(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}catch(e){res(null)}})};
+const allRecs=async()=>{const r=await tx('readonly',st=>st.getAll());return r||mem};
+const addRec=async x=>{const r=await tx('readwrite',st=>st.add(x));if(r==null){x.id=Date.now();mem.push(x);$('rM').textContent='この環境では端末に保存できないため、画面を閉じると消えます。早めに保存してください。'}};
+const delRec=async id=>{const r=await tx('readwrite',st=>st.delete(id));mem=mem.filter(x=>x.id!==id)};
+const z2=n=>String(n).padStart(2,'0');
+const mmss=s=>`${z2(Math.floor(s/60))}:${z2(s%60)}`;
+const fname=x=>{const d=new Date(x.t);const ext=/mp4/.test(x.type)?(x.kind==='a'?'m4a':'mp4'):'webm';return `magokoro_${d.getFullYear()}${z2(d.getMonth()+1)}${z2(d.getDate())}_${z2(d.getHours())}${z2(d.getMinutes())}${z2(d.getSeconds())}.${ext}`};
+let urls=[];
+const renderRecs=async()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[];const list=(await allRecs()).slice().sort((a,b)=>b.t-a.t);
+ $('recs').innerHTML=list.length?list.map(x=>{const u=URL.createObjectURL(x.blob);urls.push(u);return `<li><time style="font-weight:700;font-size:13px;color:var(--sub)">${esc(fmt(x.t))}　${x.kind==='a'?'録音':'録画'}　${esc(mmss(x.dur))}</time>${x.kind==='a'?`<audio controls src="${u}"></audio>`:`<video controls playsinline src="${u}"></video>`}<div class="row"><a class="btn" href="${u}" download="${esc(fname(x))}">端末に保存</a><button class="btn" data-del="${x.id}">削除</button></div></li>`}).join(''):'<li style="color:var(--sub)">まだ録音・録画はありません。</li>'};
+const setBtns=()=>{const on=!!R.rec;$('rA').textContent=on&&R.kind==='a'?'録音を止める':'録音を始める';$('rV').textContent=on&&R.kind==='v'?'録画を止める':'録画を始める';$('rA').classList.toggle('on',on&&R.kind==='a');$('rV').classList.toggle('on',on&&R.kind==='v');$('rA').disabled=on&&R.kind!=='a';$('rV').disabled=on&&R.kind!=='v'};
+const stopRec=()=>{if(R.rec&&R.rec.state!=='inactive')R.rec.stop()};
+const startRec=async k=>{
+ if(R.rec){stopRec();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){$('rM').textContent='このブラウザでは録音・録画が使えません。';return}
+ let st;
+ try{st=await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}
+ catch(e){$('rM').textContent='マイクやカメラを使えませんでした。許可を確認してください。このプレビュー画面では使えないことがあります（GitHub Pagesなどで開くと使えます）。';return}
+ const mime=pick(k);let rec;
+ try{rec=new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){st.getTracks().forEach(t=>t.stop());$('rM').textContent='録音を開始できませんでした。';return}
+ Object.assign(R,{rec,chunks:[],kind:k,stream:st,t0:Date.now()});
+ if(k==='v'){$('pv').srcObject=st;$('pv').hidden=false;try{await $('pv').play()}catch(e){}}
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
+ rec.onstop=async()=>{clearInterval(R.tick);const type=rec.mimeType||mime||(k==='a'?'audio/webm':'video/webm');const x={t:R.t0,kind:k,type,dur:Math.round((Date.now()-R.t0)/1000),blob:new Blob(R.chunks,{type})};R.stream.getTracks().forEach(t=>t.stop());$('pv').srcObject=null;$('pv').hidden=true;R.rec=null;$('rT').textContent='';setBtns();await addRec(x);log.push({t:Date.now(),place:'',officer:'',text:`${k==='a'?'録音':'録画'}を停止（${mmss(x.dur)}）`});save();render();renderRecs();if(!$('rM').textContent.includes('消えます'))$('rM').textContent='保存しました。'};
+ rec.start(1000);setBtns();$('rM').textContent=k==='a'?'録音しています。':'録画しています。';
+ const se={t:R.t0,place:'',officers:po.slice(),text:`${k==='a'?'録音':'録画'}を開始`};log.push(se);save();render();
+ getGeo().then(g=>{if(g){se.geo=g;save();render()}});
+ const tk=()=>{$('rT').textContent='● '+mmss(Math.round((Date.now()-R.t0)/1000))};tk();R.tick=setInterval(tk,1000);
+};
+$('rA').addEventListener('click',()=>startRec('a'));
+$('rV').addEventListener('click',()=>startRec('v'));
+let delArm=null;
+$('recs').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=+b.dataset.del;if(delArm!==id){delArm=id;b.textContent='本当に削除？';setTimeout(()=>{if(delArm===id){delArm=null;b.textContent='削除'}},4000);return}delArm=null;await delRec(id);renderRecs()});
+renderRecs();
+
+/* ===== アプリ全体 ===== */
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const VIEWS=['home','shokushitsu','jiko','chuushou','tsukimatoi','kiroku'];
+const go=()=>{let h=location.hash.slice(1);if(!VIEWS.includes(h))h='home';document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);document.querySelectorAll('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});window.scrollTo(0,0);if(h==='jiko')drawMap()};
+addEventListener('hashchange',go);
+const addLog=(text,opt={})=>{const en={t:Date.now(),place:opt.place||'',officers:opt.officers?po.slice():[],text};log.push(en);save();render();getGeo().then(g=>{if(g){en.geo=g;save();render()}});return en};
+const flash=(id,t)=>{$(id).textContent=t;setTimeout(()=>{if($(id).textContent===t)$(id).textContent=''},4000)};
+
+/* 職質タイマー */
+const EVL={start:'職質が始まった',refuse:'はっきり断った',warrant:'令状を請求すると言われた',end:'解放された'};
+let TM=LS.get('magokoro-timer',{});
+const hms=ms=>{if(ms<0)ms=0;const s=Math.floor(ms/1000);return `${z2(Math.floor(s/3600))}:${z2(Math.floor(s/60)%60)}:${z2(s%60)}`};
+const tick=()=>{const end=TM.end||Date.now();$('tS').textContent=TM.start?hms(end-TM.start):'--:--:--';$('tR').textContent=TM.refuse?hms(end-TM.refuse):'--:--:--';$('tSb').classList.toggle('warn',!!TM.start&&end-TM.start>=3*3600e3);$('tRb').classList.toggle('warn',!!TM.refuse&&end-TM.refuse>=3600e3);
+ $('tEv').innerHTML=Object.keys(EVL).filter(k=>TM[k]).sort((a,b)=>TM[a]-TM[b]).map(k=>`<li>${esc(fmt(TM[k]))}　${EVL[k]}</li>`).join('')};
+document.querySelectorAll('[data-ev]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.ev;if(k==='start'){TM={}}TM[k]=Date.now();LS.set('magokoro-timer',TM);addLog('【職質】'+EVL[k],{officers:true});tick()}));
+$('tReset').addEventListener('click',()=>{TM={};LS.set('magokoro-timer',TM);tick()});
+tick();setInterval(tick,1000);
+
+/* チェックリスト */
+let CK=LS.get('magokoro-check',{});
+document.querySelectorAll('[data-ck]').forEach(c=>{c.checked=!!CK[c.dataset.ck];c.addEventListener('change',()=>{CK[c.dataset.ck]=c.checked;LS.set('magokoro-check',CK)})});
+document.querySelectorAll('[data-ckreset]').forEach(b=>b.addEventListener('click',()=>{$(b.dataset.ckreset).querySelectorAll('[data-ck]').forEach(c=>{c.checked=false;CK[c.dataset.ck]=false});LS.set('magokoro-check',CK)}));
+
+/* 事故：相手の情報 */
+$('jf').addEventListener('submit',e=>{e.preventDefault();const f=[['氏名','jn'],['電話','jt'],['ナンバー','jc'],['保険会社','ji'],['住所・メモ','ja']].map(([l,i])=>$(i).value.trim()?l+'：'+$(i).value.trim():'').filter(Boolean);if(!f.length){flash('jm','何か入力してください。');return}addLog('【事故・相手の情報】\n'+f.join('\n'));flash('jm','「記録」に残しました。')});
+
+/* 事故の図 */
+const MAPK='magokoro-map';
+let M=LS.get(MAPK,{tpl:'cross',items:[],desc:''}),msel=null,drag=null;
+const svg=$('map');
+const LIGHT={ground:'#e7ece3',road:'#c9ced9',ink:'#141a2e',bg:'#ffffff'};
+const DEF={me:'A（自分）',you:'B（相手）',bike:'バイク',cycle:'自転車',walk:'歩行者',sig:'',stop:'',arrow:'',hit:''};
+const tplSvg=(t,c)=>{const R=c.road,W='#ffffff',Y='#f2c230';
+ const dash=(x1,y1,x2,y2,col)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="3" stroke-dasharray="14 12"/>`;
+ const zebra=(x,y,w,h,v)=>{let o='';for(let i=0;i<6;i++)o+=v?`<rect x="${x+i*(w/6)+3}" y="${y}" width="${w/6-6}" height="${h}" fill="${W}" opacity=".85"/>`:`<rect x="${x}" y="${y+i*(h/6)+3}" width="${w}" height="${h/6-6}" fill="${W}" opacity=".85"/>`;return o};
+ if(t==='straight')return `<rect x="0" y="130" width="400" height="140" fill="${R}"/>${dash(0,200,400,200,Y)}<line x1="0" y1="133" x2="400" y2="133" stroke="${W}" stroke-width="2"/><line x1="0" y1="267" x2="400" y2="267" stroke="${W}" stroke-width="2"/>`;
+ if(t==='t')return `<rect x="0" y="130" width="400" height="120" fill="${R}"/><rect x="140" y="250" width="120" height="150" fill="${R}"/>${dash(0,190,130,190,W)}${dash(270,190,400,190,W)}${dash(200,270,200,400,W)}${zebra(140,256,120,26,1)}`;
+ if(t==='park'){let o=`<rect x="0" y="0" width="400" height="400" fill="${R}"/>`;for(let i=0;i<=8;i++){o+=`<line x1="${i*50}" y1="0" x2="${i*50}" y2="110" stroke="${W}" stroke-width="2.5"/><line x1="${i*50}" y1="290" x2="${i*50}" y2="400" stroke="${W}" stroke-width="2.5"/>`}return o+`<line x1="0" y1="110" x2="400" y2="110" stroke="${W}" stroke-width="2.5"/><line x1="0" y1="290" x2="400" y2="290" stroke="${W}" stroke-width="2.5"/>`}
+ return `<rect x="140" y="0" width="120" height="400" fill="${R}"/><rect x="0" y="140" width="400" height="120" fill="${R}"/>${dash(200,0,200,120,W)}${dash(200,280,200,400,W)}${dash(0,200,120,200,W)}${dash(280,200,400,200,W)}${zebra(140,114,120,24,1)}${zebra(140,262,120,24,1)}${zebra(114,140,24,120,0)}${zebra(262,140,24,120,0)}`};
+const shape=t=>{switch(t){
+ case 'me':case 'you':{const f=t==='me'?'#2f6fd6':'#d2361f';return `<rect x="-24" y="-13" width="48" height="26" rx="6" fill="${f}" stroke="#0004"/><rect x="8" y="-10" width="11" height="20" rx="3" fill="#ffffffaa"/><rect x="-20" y="-10" width="8" height="20" rx="2" fill="#ffffff55"/>`}
+ case 'bike':return `<rect x="-17" y="-6" width="34" height="12" rx="5" fill="#7a3fb0" stroke="#0004"/><circle cx="12" cy="0" r="4" fill="#fff"/>`;
+ case 'cycle':return `<line x1="-14" y1="0" x2="14" y2="0" stroke="#0f8a7a" stroke-width="5" stroke-linecap="round"/><circle cx="-12" cy="0" r="5" fill="none" stroke="#0f8a7a" stroke-width="3"/><circle cx="12" cy="0" r="5" fill="none" stroke="#0f8a7a" stroke-width="3"/>`;
+ case 'walk':return `<circle r="9" fill="#e3a008" stroke="#0004"/><path d="M4 -4l7 4-7 4" fill="#fff"/>`;
+ case 'sig':return `<rect x="-17" y="-7" width="34" height="14" rx="4" fill="#222"/><circle cx="-10" cy="0" r="4" fill="#3bb273"/><circle cx="0" cy="0" r="4" fill="#f2c230"/><circle cx="10" cy="0" r="4" fill="#e5484d"/>`;
+ case 'stop':return `<path d="M-15 -11H15L0 14Z" fill="#d2361f" stroke="#fff" stroke-width="2"/><text x="0" y="2" text-anchor="middle" style="font-size:10px;fill:#fff;stroke:none">止</text>`;
+ case 'arrow':return `<line x1="-34" y1="0" x2="22" y2="0" stroke="#141a2e" stroke-width="5" stroke-linecap="round"/><path d="M34 0L18 -11V11Z" fill="#141a2e"/>`;
+ case 'hit':return `<path d="M0 -18L5 -6 18 -8 8 2 14 15 0 8 -14 15 -8 2 -18 -8 -5 -6Z" fill="#f2c230" stroke="#d2361f" stroke-width="2.5"/>`}return ''};
+const itemSvg=(it,exp)=>`<g class="it" data-id="${it.id}" transform="translate(${it.x} ${it.y})">${!exp&&it.id===msel?'<circle r="32" fill="none" stroke="#d2361f" stroke-width="2" stroke-dasharray="5 4"/>':''}<g transform="rotate(${it.r})">${shape(it.type)}</g>${it.label?`<text y="34" text-anchor="middle"${exp?` style="font:700 13px sans-serif;fill:${LIGHT.ink};paint-order:stroke;stroke:${LIGHT.bg};stroke-width:4px"`:''}>${esc(it.label)}</text>`:''}</g>`;
+const mapSvg=exp=>{const c=exp?LIGHT:{ground:'var(--ground)',road:'var(--road)'};return `<rect width="400" height="400" fill="${c.ground}"/>${tplSvg(M.tpl,c)}${M.items.map(it=>itemSvg(it,exp)).join('')}`};
+const saveMap=()=>LS.set(MAPK,M);
+function drawMap(){svg.innerHTML=mapSvg(false);document.querySelectorAll('#tplb [data-tpl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tpl===M.tpl));const it=M.items.find(i=>i.id===msel);$('selp').hidden=!it;if(it&&document.activeElement!==$('mlab'))$('mlab').value=it.label||''}
+const spt=e=>{const m=svg.getScreenCTM();if(!m)return{x:200,y:200};return new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse())};
+const clamp=v=>Math.max(8,Math.min(392,v));
+svg.addEventListener('pointerdown',e=>{const g=e.target.closest('.it');if(!g){msel=null;drawMap();return}const it=M.items.find(i=>i.id===+g.dataset.id);if(!it)return;msel=it.id;const p=spt(e);drag={it,dx:p.x-it.x,dy:p.y-it.y};try{svg.setPointerCapture(e.pointerId)}catch(_){}drawMap();e.preventDefault()});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const p=spt(e);drag.it.x=Math.round(clamp(p.x-drag.dx));drag.it.y=Math.round(clamp(p.y-drag.dy));const g=svg.querySelector(`.it[data-id="${drag.it.id}"]`);if(g)g.setAttribute('transform',`translate(${drag.it.x} ${drag.it.y})`)});
+const endDrag=()=>{if(drag){drag=null;saveMap()}};
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+$('tplb').addEventListener('click',e=>{const b=e.target.closest('[data-tpl]');if(!b)return;M.tpl=b.dataset.tpl;saveMap();drawMap()});
+$('addb').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const n=M.items.length;const it={id:Date.now(),type:b.dataset.add,x:80+(n%5)*60,y:70+(Math.floor(n/5)%5)*60,r:0,label:DEF[b.dataset.add]};M.items.push(it);msel=it.id;saveMap();drawMap()});
+$('mlab').addEventListener('input',()=>{const it=M.items.find(i=>i.id===msel);if(!it)return;it.label=$('mlab').value;saveMap();drawMap()});
+document.querySelectorAll('[data-rot]').forEach(b=>b.addEventListener('click',()=>{const it=M.items.find(i=>i.id===msel);if(!it)return;it.r=((it.r+ +b.dataset.rot)%360+360)%360;saveMap();drawMap()}));
+$('mdel').addEventListener('click',()=>{M.items=M.items.filter(i=>i.id!==msel);msel=null;saveMap();drawMap()});
+let mclrArm=false;
+$('mclr').addEventListener('click',()=>{if(!mclrArm){mclrArm=true;$('mclr').textContent='本当に消す？';setTimeout(()=>{mclrArm=false;$('mclr').textContent='全部消す'},4000);return}mclrArm=false;$('mclr').textContent='全部消す';M.items=[];msel=null;saveMap();drawMap()});
+const fullSvg=()=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="800" height="800">${mapSvg(true)}</svg>`;
+$('mcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(fullSvg());flash('mmsg','コピーしました。')}catch(e){flash('mmsg','コピーできませんでした。')}});
+$('msave').addEventListener('click',()=>{try{const img=new Image();const url=URL.createObjectURL(new Blob([fullSvg()],{type:'image/svg+xml'}));img.onload=()=>{const c=document.createElement('canvas');c.width=800;c.height=800;c.getContext('2d').drawImage(img,0,0,800,800);URL.revokeObjectURL(url);c.toBlob(b=>{const a=document.createElement('a');const d=new Date();a.href=URL.createObjectURL(b);a.download=`magokoro_jiko_${d.getFullYear()}${z2(d.getMonth()+1)}${z2(d.getDate())}.png`;document.body.appendChild(a);a.click();a.remove();flash('mmsg','保存しました。この画面で保存できない場合は、GitHub Pagesで開いてください。')},'image/png')};img.onerror=()=>flash('mmsg','画像を作れませんでした。');img.src=url}catch(e){flash('mmsg','保存できませんでした。')}});
+$('mdesc').value=M.desc||'';
+$('mdesc').addEventListener('input',()=>{M.desc=$('mdesc').value;saveMap()});
+
+/* ネット中傷 */
+let CP=LS.get('magokoro-posts',[]);
+const ctx=x=>[`URL：${x.u||'（なし）'}`,`投稿日時：${x.d?x.d.replace('T',' '):'不明'}`,x.a&&`投稿者：${x.a}`,x.x&&`内容：${x.x}`,x.n&&`メモ：${x.n}`,`確認した日時：${fmt(x.t)}`].filter(Boolean).join('\n');
+const crender=()=>{$('clist').innerHTML=CP.length?CP.map((x,i)=>`<li><b>${i+1}件目</b>\n${esc(ctx(x))}\n<button class="btn" type="button" data-cdel="${i}" style="margin-top:6px">削除</button></li>`).join(''):'<li style="color:var(--sub)">まだありません。</li>'};
+crender();
+$('cf').addEventListener('submit',e=>{e.preventDefault();const x={t:Date.now(),u:$('cu').value.trim(),d:$('cd').value,a:$('ca').value.trim(),x:$('cx').value.trim(),n:$('cn').value.trim()};if(!x.u&&!x.x){flash('cm','URLか内容を入れてください。');return}CP.push(x);LS.set('magokoro-posts',CP);['cu','cd','ca','cx','cn'].forEach(i=>$(i).value='');crender();flash('cm','追加しました。')});
+let cdelArm=-1;
+$('clist').addEventListener('click',e=>{const b=e.target.closest('[data-cdel]');if(!b)return;const i=+b.dataset.cdel;if(cdelArm!==i){cdelArm=i;b.textContent='本当に削除？';setTimeout(()=>{if(cdelArm===i){cdelArm=-1;b.textContent='削除'}},4000);return}cdelArm=-1;CP.splice(i,1);LS.set('magokoro-posts',CP);crender()});
+$('ccopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(CP.map((x,i)=>`■${i+1}件目\n`+ctx(x)).join('\n\n')||'なし');flash('cm','コピーしました。')}catch(e){flash('cm','コピーできませんでした。')}});
+
+/* つきまとい */
+$('tf').addEventListener('submit',e=>{e.preventDefault();const f=[$('tw').value.trim()&&'相手：'+$('tw').value.trim(),$('tc').value.trim()&&'車：'+$('tc').value.trim(),$('tx').value.trim()].filter(Boolean);addLog('【つきまとい】'+(f.length?'\n'+f.join('\n'):''),{place:$('tp').value.trim()});['tw','tx'].forEach(i=>$(i).value='');flash('tm','記録しました。')});
+
+go();
+}
+</script>
+</body>
+</html>
