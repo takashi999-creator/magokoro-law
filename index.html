@@ -66,6 +66,7 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
     <a class="md" href="#chuushou"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#7a3fb0"/><path d="M13 16h30a3 3 0 013 3v15a3 3 0 01-3 3H26l-8 6v-6h-5a3 3 0 01-3-3V19a3 3 0 013-3z" fill="#fff"/><path d="M20 24h16M20 30h10" stroke="#7a3fb0" stroke-width="3" stroke-linecap="round"/></svg><b>ネットで中傷された</b><span>証拠の残し方・削除・投稿者の特定</span></a>
     <a class="md" href="#tsukimatoi"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#b5651d"/><ellipse cx="22" cy="34" rx="5" ry="8" fill="#fff"/><ellipse cx="35" cy="22" rx="5" ry="8" fill="#fff"/><circle cx="22" cy="45" r="2.5" fill="#fff"/><circle cx="35" cy="33" r="2.5" fill="#fff"/></svg><b>つきまとわれている</b><span>記録のしかた・法律・相談先</span></a>
     <a class="md" href="#kiroku"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="var(--shu)"/><circle cx="28" cy="28" r="13" fill="none" stroke="#fff" stroke-width="3"/><circle cx="28" cy="28" r="6" fill="#fff"/></svg><b>記録する</b><span>録音・録画・位置・できごとを時刻つきで</span></a>
+    <a class="md" href="#ai"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#0f8a7a"/><path d="M28 11l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#fff"/><circle cx="41" cy="40" r="4" fill="#fff"/></svg><b>AIに聞く</b><span>ここに答えがないとき・最新の法改正の確認</span></a>
   </div>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -466,21 +467,82 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 10px;font-weight
 </div>
 
 <style>
+.chat{display:grid;gap:10px;margin-top:14px;max-width:760px}
+.msgq,.msga{border-radius:14px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.msgq{background:var(--ai);color:#fff;justify-self:end;max-width:90%}
+.msga{background:var(--card);border:1px solid var(--line)}
+.msga .mh{font-size:17px}
+.src{margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:14px;color:var(--sub);white-space:normal}
+.src a{color:inherit;overflow-wrap:anywhere}
+.pend{color:var(--sub)}
+.keyrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.keyrow input{flex:1 1 220px}
+details.set{background:var(--soft);border-radius:16px;padding:14px 18px;max-width:760px}
+details.set summary{font-weight:700;cursor:pointer;min-height:32px}
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.agree input{width:22px;height:22px;margin-top:2px;accent-color:var(--ai)}
+</style>
+<div class="view" id="v-ai" hidden>
+<header class="band"><div class="wrap">
+  <div class="top"><span class="logo">真心 ― 暮らしの法律お困りガイド</span></div>
+  <h1>AIに聞く</h1>
+  <p class="calm">このアプリに答えがないときの<b>緊急の手段</b>です。GoogleのAI（Gemini）が、最新の情報を検索しながら答えます。AIは間違えることがあるので、根拠は必ず確かめてください。</p>
+</div></header>
+<section class="band"><div class="wrap">
+  <div class="box no" style="max-width:760px">
+    <h3>送る前に</h3>
+    <ul>
+      <li>命や体に危険があるときは、AIではなく<b>110番・119番</b>へ。</li>
+      <li>質問はGoogleに送られます。無料枠では、送った内容がGoogleの製品改善に使われることがあります。</li>
+      <li>名前、住所、電話番号、車のナンバー、アカウント名など、人が特定できることは書かないでください。</li>
+    </ul>
+  </div>
+  <form class="fm" id="af" style="margin-top:14px">
+    <div><label for="areg">地域（条例を聞くとき）</label><input id="areg" autocomplete="off" placeholder="例：東京都 世田谷区"></div>
+    <div class="full"><label for="aq">聞きたいこと</label><textarea id="aq" placeholder="例：自転車で歩道を走っていて歩行者とぶつかりそうになった。自転車の歩道走行のルールは？"></textarea></div>
+    <div class="full"><label class="agree"><input type="checkbox" id="aagree"><span>上の「送る前に」を読みました。質問がGoogleに送られることに同意します。</span></label></div>
+    <div class="full row"><button class="btn pri" type="submit" id="asend">送る</button><button class="btn" type="button" id="alaw">法改正をチェック</button><button class="btn" type="button" id="anew">新しい質問にする</button></div>
+    <div class="full msg" id="amsg" role="status"></div>
+  </form>
+  <div class="chat" id="alog"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <details class="set" id="aset">
+    <summary>AIの設定（APIキー）</summary>
+    <ol style="padding-left:1.3em;margin:10px 0">
+      <li>パソコンかスマホで <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> を開き、Googleアカウントでログインします。</li>
+      <li>「APIキーを作成（Create API key）」を押して、できたキーをコピーします。</li>
+      <li>下の欄に貼り付けて「保存」。キーはこの端末の中だけに保存されます。</li>
+    </ol>
+    <p class="note" style="margin-top:0">請求先アカウント（お支払い情報）を設定しなければ、無料枠のまま使えます。無料枠には回数の上限があります。</p>
+    <div class="fm" style="margin-top:8px">
+      <div class="full"><label for="akey">APIキー</label><div class="keyrow"><input id="akey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"><button class="btn" type="button" id="akeysave">保存</button><button class="btn" type="button" id="akeydel">消す</button></div></div>
+      <div><label for="amodel">モデル</label><input id="amodel" list="amodels" autocomplete="off" spellcheck="false"><datalist id="amodels"><option value="gemini-3.8-flash"><option value="gemini-3.6-flash"><option value="gemini-3.5-flash-lite"></datalist></div>
+      <div><label class="agree" style="margin-top:22px"><input type="checkbox" id="asearch"><span>Google検索で最新情報を確かめる</span></label></div>
+    </div>
+    <p class="note">無料で使えるモデルは時期によって変わります。動かないときは、Google AI Studioの料金ページで無料枠のモデル名を確かめて、ここに入れてください。</p>
+  </details>
+</div></section>
+</div>
+
+<style>
 footer{font-size:14px;color:var(--sub)}
 footer p{max-width:46em;margin:0 0 8px}
 </style>
 <footer class="band"><div class="wrap">
   <p>このアプリは弁護士による法律相談ではありません。法令と最高裁判例にもとづく一般的な案内で、内容の正確さや、あなたの状況への当てはまりは保証しません。困ったときは、弁護士や各地の弁護士会、法テラスに相談してください。</p>
-  <p>各モードの根拠条文・判例は、それぞれのページの下に載せています。条文は e-Gov 法令検索で確認できます。記録や録音はすべてこの端末の中に保存され、どこにも送信しません。</p>
+  <p>ここに答えが見つからないときは <a href="#ai" style="color:inherit;font-weight:700">「AIに聞く」</a> へ。</p>
+  <p>各モードの根拠条文・判例は、それぞれのページの下に載せています。条文は e-Gov 法令検索で確認できます。記録や録音はすべてこの端末の中に保存され、どこにも送信しません。「AIに聞く」で送った質問だけは、Googleに送られます。</p>
 </div></footer>
 <style>
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.nav a{min-height:56px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;color:var(--sub);text-decoration:none;line-height:1.2;padding:4px 1px;white-space:nowrap;letter-spacing:-.03em}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav a{min-height:56px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;color:var(--sub);text-decoration:none;line-height:1.2;padding:4px 0;white-space:nowrap;letter-spacing:-.06em}
+@media(max-width:400px){.nav a{font-size:11px}}
 .nav a[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px var(--shu)}
 .nav a:focus-visible{outline:3px solid var(--shu);outline-offset:-3px}
 </style>
 <nav class="nav" aria-label="モード">
-  <a href="#home">ホーム</a><a href="#shokushitsu">職質</a><a href="#jiko">事故</a><a href="#chuushou">中傷</a><a href="#tsukimatoi">つきまとい</a><a href="#kiroku">記録</a>
+  <a href="#home">ホーム</a><a href="#shokushitsu">職質</a><a href="#jiko">事故</a><a href="#chuushou">中傷</a><a href="#tsukimatoi">つきまとい</a><a href="#kiroku">記録</a><a href="#ai">AI</a>
 </nav>
 
 <style>
@@ -598,7 +660,7 @@ renderRecs();
 
 /* ===== アプリ全体 ===== */
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const VIEWS=['home','shokushitsu','jiko','chuushou','tsukimatoi','kiroku'];
+const VIEWS=['home','shokushitsu','jiko','chuushou','tsukimatoi','kiroku','ai'];
 const go=()=>{let h=location.hash.slice(1);if(!VIEWS.includes(h))h='home';document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+h);document.querySelectorAll('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});window.scrollTo(0,0);if(h==='jiko')drawMap()};
 addEventListener('hashchange',go);
 const addLog=(text,opt={})=>{const en={t:Date.now(),place:opt.place||'',officers:opt.officers?po.slice():[],text};log.push(en);save();render();getGeo().then(g=>{if(g){en.geo=g;save();render()}});return en};
@@ -679,6 +741,63 @@ $('ccopy').addEventListener('click',async()=>{try{await navigator.clipboard.writ
 
 /* つきまとい */
 $('tf').addEventListener('submit',e=>{e.preventDefault();const f=[$('tw').value.trim()&&'相手：'+$('tw').value.trim(),$('tc').value.trim()&&'車：'+$('tc').value.trim(),$('tx').value.trim()].filter(Boolean);addLog('【つきまとい】'+(f.length?'\n'+f.join('\n'):''),{place:$('tp').value.trim()});['tw','tx'].forEach(i=>$(i).value='');flash('tm','記録しました。')});
+
+/* AIに聞く（Gemini） */
+const AIK='magokoro-ai';
+let AI=Object.assign({key:'',model:'gemini-3.8-flash',search:true,agree:false},LS.get(AIK,{}));
+const aiSave=()=>LS.set(AIK,AI);
+$('akey').value=AI.key;$('amodel').value=AI.model;$('asearch').checked=AI.search;$('aagree').checked=AI.agree;
+if(!AI.key)$('aset').open=true;
+$('akeysave').addEventListener('click',()=>{AI.key=$('akey').value.trim();aiSave();flash('amsg',AI.key?'キーを保存しました。':'キーが空です。')});
+$('akeydel').addEventListener('click',()=>{AI.key='';$('akey').value='';aiSave();flash('amsg','キーを消しました。')});
+$('amodel').addEventListener('change',()=>{AI.model=$('amodel').value.trim()||'gemini-3.8-flash';aiSave()});
+$('asearch').addEventListener('change',()=>{AI.search=$('asearch').checked;aiSave()});
+$('aagree').addEventListener('change',()=>{AI.agree=$('aagree').checked;aiSave()});
+const today=()=>{const d=new Date();return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`};
+const SYS=()=>`あなたは、日本の暮らしの法律について一般的な情報を案内するアシスタントです。今日は${today()}です。
+ルール：
+1. あなたは弁護士ではありません。個別の事件について結論（勝てる、違法だと断定する、過失割合など）は出さず、一般的な法律の仕組みと、次に取れる行動を案内してください。
+2. 根拠となる法令名と条番号を示してください。法改正や新しい判例がありうるので、できるかぎりGoogle検索で最新の情報を確かめ、確かめた情報の施行日や日付を書いてください。
+3. 条例は自治体ごとに違います。地域が分からなければ地域をたずねるか、その自治体の例規集で確かめるよう案内してください。
+4. 分からないこと、確かめられなかったことは、はっきりそう書いてください。条番号や判例を推測で作らないでください。
+5. 命や体に危険がある場合は、最初に110番・119番を案内してください。
+6. 最後に、弁護士や法テラス（0570-078374）など、相談できる窓口を一言そえてください。
+7. 日本語で、短い見出しと箇条書きを使い、スマホで読みやすく書いてください。
+8. 人を傷つけたり、違法なことをしたりする方法は答えないでください。`;
+const LAWQ=()=>`このアプリは次の法令・判例を根拠にしています。${today()}時点で、改正（施行済み・施行予定）、名称の変更、新しい最高裁判例や重要な高裁判例など、内容に影響する変化がないかGoogle検索で確かめてください。変化があるものだけを、何が変わったか・施行日・出典URLつきで挙げ、変化が見つからないものは「変化は見つかりませんでした」とまとめてください。
+警察官職務執行法1条・2条、警察手帳規則5条、憲法35条・38条1項、刑法95条・195条・230条・231条、刑事訴訟法110条・201条、警察法79条、道路交通法67条・72条・95条、情報流通プラットフォーム対処法（旧プロバイダ責任制限法）、ストーカー規制法、最判昭和53年6月20日、最判昭和53年9月7日、最決昭和51年3月16日、最決昭和55年9月22日、最決平成6年9月16日、最大判昭和44年12月24日、東京高判平成21年7月1日、東京高判平成22年11月8日、東京高判平成23年3月17日`;
+let hist=[],busy=false;
+const mdl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b class="mh">$1</b>').replace(/^\s*[*-]\s+/gm,'・');
+const chatRender=(pending)=>{$('alog').innerHTML=hist.map(h=>h.role==='user'?`<div class="msgq">${esc(h.show||h.parts[0].text)}</div>`:`<div class="msga">${mdl(h.parts.map(p=>p.text||'').join(''))}${h.src&&h.src.length?`<div class="src">出典：<br>${h.src.map((s,i)=>`${i+1}. <a href="${esc(s.uri)}" target="_blank" rel="noopener">${esc(s.title||s.uri)}</a>`).join('<br>')}</div>`:''}${h.note?`<div class="src">${esc(h.note)}</div>`:''}</div>`).join('')+(pending?'<div class="msga pend">調べています…（検索ありだと数十秒かかることがあります）</div>':'')};
+const errText=(st,t)=>st===400?'リクエストが受け付けられませんでした。モデル名かAPIキーが正しいか確かめてください。':st===401||st===403?'APIキーが使えません。キーが正しいか、Google AI Studioで有効か確かめてください。':st===404?'モデルが見つかりません。設定のモデル名を変えてみてください。':st===429?'無料枠の上限に達したようです。しばらく待つか、別のモデルを試してください。':st>=500?'Google側が混み合っています。少し待ってからもう一度送ってください。':'エラーが起きました（'+st+'）。';
+const callAI=async(useSearch)=>{
+ const body={system_instruction:{parts:[{text:SYS()}]},contents:hist.map(h=>({role:h.role,parts:h.parts})),generationConfig:{temperature:0.3}};
+ if(useSearch)body.tools=[{google_search:{}}];
+ let res;
+ try{res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI.model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':AI.key},body:JSON.stringify(body)})}
+ catch(e){return{err:'通信できませんでした。電波の状態を確かめてください。このプレビュー画面では使えません（GitHub Pagesで開くと使えます）。'}}
+ const txt=await res.text();
+ if(!res.ok){if(useSearch&&(res.status===400||res.status===429)&&/search|tool|ground/i.test(txt)){const r=await callAI(false);if(!r.err)r.note='※ 検索機能が使えなかったため、検索なしで答えています。最新の情報ではない可能性があります。';return r}return{err:errText(res.status,txt)}}
+ let d;try{d=JSON.parse(txt)}catch(e){return{err:'返事を読み取れませんでした。'}}
+ const c=d.candidates&&d.candidates[0];
+ if(!c||!c.content||!c.content.parts){return{err:d.promptFeedback&&d.promptFeedback.blockReason?'この質問には答えられませんでした。言い方を変えてみてください。':'返事が空でした。もう一度送ってください。'}}
+ const src=((c.groundingMetadata&&c.groundingMetadata.groundingChunks)||[]).map(g=>g.web).filter(w=>w&&/^https?:/.test(w.uri||''));
+ return{parts:c.content.parts.filter(p=>p.text).map(p=>({text:p.text})),src,note:useSearch?'':'※ 検索なしの答えです。最新の情報ではない可能性があります。'};
+};
+const ask=async(text,show)=>{
+ if(busy)return;
+ if(!AI.key){$('aset').open=true;flash('amsg','先にAPIキーを設定してください（下の「AIの設定」）。');$('akey').focus();return}
+ if(!$('aagree').checked){flash('amsg','「送る前に」を読んで、同意のチェックを入れてください。');return}
+ if(!text.trim()){flash('amsg','聞きたいことを入れてください。');return}
+ busy=true;$('asend').disabled=$('alaw').disabled=true;
+ hist.push({role:'user',parts:[{text}],show});chatRender(true);
+ const r=await callAI(AI.search);
+ if(r.err){hist.pop();chatRender(false);$('amsg').textContent=r.err}else{hist.push({role:'model',parts:r.parts,src:r.src,note:r.note});chatRender(false);$('amsg').textContent='';$('aq').value=''}
+ busy=false;$('asend').disabled=$('alaw').disabled=false;
+};
+$('af').addEventListener('submit',e=>{e.preventDefault();const reg=$('areg').value.trim();const q=$('aq').value.trim();ask((reg?`（地域：${reg}）\n`:'')+q,(reg?`［${reg}］`:'')+q)});
+$('alaw').addEventListener('click',()=>ask(LAWQ(),'このアプリの根拠になっている法令・判例に、最新の改正や新しい判例がないかチェックして'));
+$('anew').addEventListener('click',()=>{hist=[];chatRender(false);$('amsg').textContent='';$('aq').focus()});
 
 go();
 }
