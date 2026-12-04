@@ -784,11 +784,17 @@ const micTest=async()=>{if(micBusy)return;if(R.rec){flash('mtMsg','録音・録�
  show(`マイクの数：${devs.length}`);
  for(let i=0;i<Math.min(3,devs.length);i++){const d=devs[i];$('mtMsg').textContent=`テスト中（マイク${i+1}）…声を出し続けてください`;const r=await micTestOne({n:'マイク'+(i+1)+'：'+(d.label||'名前なし'),c:{deviceId:{exact:d.deviceId},echoCancellation:false,noiseSuppression:false}});res.push(r);show(micFmt(r))}
  const good=res.find(r=>r.ok),snd=res.find(r=>r.sound);
- if(good){APREF={n:good.n,c:good.c};show(`→ 「${good.n}」で録音するように設定しました。`);$('mtMsg').textContent='調整が終わりました。もう一度録音して試してください。'}
- else if(snd){APREF={n:snd.n,c:snd.c,fix:true};show(`→ 音は入るが長さが合いません。「${snd.n}」で録音し、再生速度を自動で直すように設定しました。`);$('mtMsg').textContent='調整が終わりました。録音は自動で速度を直して保存します。'}
+ if(good&&!res[0].ok)show('※ 何も指定しないとうまく録れません。Bluetooth機器など、別のマイクが使われていた可能性があります。');
+ if(good){APREF={n:good.n,c:good.c,label:good.label||''};show(`→ 「${good.n}」で録音するように設定しました。`);$('mtMsg').textContent='調整が終わりました。もう一度録音して試してください。'}
+ else if(snd){show(`→ 音は入るものの、どの設定でも途中で途切れてしまいます。Bluetoothのイヤホンやスピーカーを切ってから、もう一度テストしてください。`);$('mtMsg').textContent='うまく録れる設定が見つかりませんでした。下の結果を確かめてください。'}
  else{show('→ どの設定でも音が入りませんでした。ほかのアプリがマイクを使っていないか、Androidの設定でChromeのマイクが許可されているか、マイクの穴をふさいでいないか確かめてください。');$('mtMsg').textContent='音が入りませんでした。下の結果を確かめてください。'}
  LS.set('magokoro-apref',APREF);$('mtCur').textContent=APREF?APREF.n:'標準';micBusy=false;$('mtStart').disabled=false};
-const getMedia=async k=>{const v={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};try{return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:AUD()}:{audio:AUD(),video:v})}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}};
+const getMedia=async k=>{const v={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};const mk=a=>k==='a'?{audio:a}:{audio:a,video:v};
+ try{return await navigator.mediaDevices.getUserMedia(mk(AUD()))}catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e}
+ /* 選んだマイクの識別番号が変わっていたら、名前で探し直す */
+ const lbl=APREF&&(APREF.label||(/^マイク\d+：/.test(APREF.n||'')?APREF.n.replace(/^マイク\d+：/,''):''));
+ if(lbl){try{const d=(await navigator.mediaDevices.enumerateDevices()).find(x=>x.kind==='audioinput'&&x.label===lbl);if(d){APREF.c={deviceId:{exact:d.deviceId},echoCancellation:false,noiseSuppression:false};LS.set('magokoro-apref',APREF);return await navigator.mediaDevices.getUserMedia(mk(APREF.c))}}catch(e){}}
+ try{return await navigator.mediaDevices.getUserMedia(mk(true))}catch(e){return await navigator.mediaDevices.getUserMedia(k==='a'?{audio:true}:{audio:true,video:{facingMode:'environment'}})}};
 const mkRec=(st,mime)=>{try{return new MediaRecorder(st,mime?{mimeType:mime}:undefined)}catch(e){}return new MediaRecorder(st)};
 /* 録り終わったら中身を確かめる（長さと、音が入っているか） */
 const checkMedia=async blob=>{try{if(blob.size>40e6)return null;const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OC)return null;const oc=new OC(1,1,44100);const ab=await blob.arrayBuffer();const buf=await withTimeout(new Promise((res,rej)=>{const r=oc.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej)}),8000);if(!buf)return null;const d=buf.getChannelData(0);let pk=0;for(let i=0;i<d.length;i+=37){const v=Math.abs(d[i]);if(v>pk)pk=v}return{dur:buf.duration,peak:pk,buf}}catch(e){return null}};
@@ -828,9 +834,8 @@ const startRec=async(k,panel)=>{
   if(!blob.size){addLog(`${tagOf(m)}${KN[k]}に失敗（データが空）`);qmsg('うまく録れませんでした（データが空）。もう一度押して試してください。',panel);return}
   const t0=R.t0;qmsg('保存しています…',panel);
   const ck=await checkMedia(blob);let note='';
-  if(ck){note=`長さ ${mmss(Math.round(ck.dur))}・`+(ck.peak<0.003?'音がほとんど入っていません。マイクの穴をふさいでいないか、Bluetoothのイヤホンなどにつながっていないか確かめてください。':'音が入っています。');if(ck.dur>dur*1.5||ck.dur<dur*0.6)note+=`（録った時間 ${mmss(dur)} と長さが合いません）`}
+  if(ck){note=`長さ ${mmss(Math.round(ck.dur))}・`+(ck.peak<0.003?'音がほとんど入っていません。マイクの穴をふさいでいないか、Bluetoothのイヤホンなどにつながっていないか確かめてください。':'音が入っています。');if(ck.dur>dur*1.5||ck.dur<dur*0.6)note+=`録った時間 ${mmss(dur)} より短くなっています。「記録」タブの「マイクの自動調整」を試してください。`}
   let sb=blob,stype=type,sdur=ck&&isFinite(ck.dur)?Math.round(ck.dur):dur;
-  if(k==='a'&&ck&&ck.buf&&ck.peak>=0.003&&dur>=2&&ck.dur<dur*0.7){try{sb=fixSpeed(ck.buf,dur);stype='audio/wav';sdur=dur;note=`長さ ${mmss(dur)}・音が入っています（この機種のクセで短くなっていたので、再生速度を自動で直しました）。`}catch(e){}}
   const ok=await addRec({t:t0,kind:k,m,type:stype,dur:sdur,geo,stamped,blob:sb,peak:ck?ck.peak:null});
   addLog(`${tagOf(m)}${KN[k]}を停止（${mmss(dur)}）`);renderRecs();
   const why=reason==='hidden'?'画面が切り替わったので、そこまでを保存しました。':reason==='ended'?'マイク・カメラが止められたので（電話や他のアプリなど）、そこまでを保存しました。':reason==='error'?'途中でエラーが起きたので、そこまでを保存しました。':'';
